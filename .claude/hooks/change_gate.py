@@ -117,6 +117,10 @@ def lint(name: str) -> list[str]:
         for scenario in SCENARIO.findall(spec.read_text()):
             if scenario not in tested:
                 problems.append(f'{spec.relative_to(change)}: scenario "{scenario}" is not named in any task\'s Tests')
+    from change_scope import classify, files_in  # here: change_scope imports this module
+    size, _ = classify(files_in(tasks))
+    if size not in ("Research", "XS") and not (change / "delta.html").exists():
+        problems.append(f"class {size}: delta.html with the before/after diagrams (diagram-design skill) is missing")
     return problems
 
 

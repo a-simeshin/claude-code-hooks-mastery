@@ -21,7 +21,7 @@ Every request that changes behaviour goes through the same steps, scaled to its 
    - spec deltas whose `#### Scenario:` blocks (`WHEN`/`THEN`) are the acceptance criteria;
    - `design.md` when there is something to decide;
    - `tasks.md`, each task with `Files:` (what it may touch) and `Tests:` (which scenarios it proves, by exact title).
-5. **Visual delta**, before and after, only what changes: class and object-relation, state and algorithm diagrams for code, two schematic screens for UI. With the `diagram-design` skill it is `delta.html` in the change folder, otherwise Mermaid in `design.md`.
+5. **Visual delta**, before and after, only what changes: class, state and algorithm diagrams for code; architecture, call sequence, data flow, pipeline and data model for processes and technology; two schematic screens for UI. Every diagram except UI is drawn with the [`diagram-design`](https://github.com/cathrynlavery/diagram-design) skill into `delta.html` in the change folder; `lint` fails without it from class S up.
 6. **Hand-off**: `change_gate.py lint` must pass, then the analyst stops and asks the human to review and approve.
 
 A question about the code that changes nothing gets a report with `file:line` references and no change folder.

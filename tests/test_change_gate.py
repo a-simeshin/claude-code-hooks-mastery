@@ -52,6 +52,13 @@ def main() -> None:
              "  - Tests: happy -> XTest#returnsX\n")
     (c / "tasks.md").write_text(TASKS)
     assert run(proj, "lint").returncode == 0, run(proj, "lint").stderr
+    (c / "tasks.md").write_text(TASKS.replace("src/XTest.java", "src/XTest.java, src/Y.java"))
+    r = run(proj, "lint")
+    assert r.returncode == 2 and "delta.html" in r.stderr, "class S without the diagrams must fail lint"
+    (c / "delta.html").write_text("<html></html>")
+    assert run(proj, "lint").returncode == 0, run(proj, "lint").stderr
+    (c / "delta.html").unlink()
+    (c / "tasks.md").write_text(TASKS)
     builder = {"subagent_type": "builder", "prompt": "Do task 1.1 of openspec/changes/add-x/"}
 
     assert decision(proj, "Agent", builder) == "deny", "builder must be blocked before approval"

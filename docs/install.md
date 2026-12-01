@@ -54,4 +54,5 @@ Removes the `.claude/` directory and all installed files.
 | [Context7](context7.md) | Live documentation lookup | Add MCP server to config |
 | [Serena](serena.md) | Semantic code navigation | Add MCP server to config |
 | [OpenSpec](openspec.md) | Living specs & delta tracking | `npm i -g @fission-ai/openspec && openspec init --tools claude` |
+| [diagram-design](https://github.com/cathrynlavery/diagram-design) | Before/after diagrams of the analyst (required for changes of class S and above) | `/plugin marketplace add cathrynlavery/diagram-design && /plugin install diagram-design@diagram-design` |
 | [claude-hud](status-line.md) | Rich status line (context, limits, tools, agents, todos) | `/plugin marketplace add jarrodwatts/claude-hud && /plugin install claude-hud` |

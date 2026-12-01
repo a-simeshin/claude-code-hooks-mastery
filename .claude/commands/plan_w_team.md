@@ -91,15 +91,18 @@ uv run --script .claude/hooks/change_scope.py size <kebab-name>
 ```
 
 - **XS**: three-line before/after in the proposal, no diagrams.
-- **S**: one diagram of what changes (algorithm or states).
+- **S**: one diagram of what changes.
 - **M, L**: every changed kind of diagram below.
 
 Show what changes, before and after, only for the affected part:
 
-- **Code**: class and object-relation diagram, state diagram, algorithm (flow) diagram, each as *before* and *after*.
+- **Code**: class and object-relation, state, algorithm (flow).
+- **Processes and technology**: architecture and components, sequence of calls between services, data flow, pipeline or deployment, data model.
 - **UI**: two schematic screens, current and proposed.
 
-If the `diagram-design` skill is available, use it and write `openspec/changes/<name>/delta.html` (self-contained HTML with inline SVG). Otherwise put Mermaid diagrams under `## Visual delta` in `design.md`. Skip the diagrams that do not change.
+Every diagram except the UI screens is drawn with the [`diagram-design`](https://github.com/cathrynlavery/diagram-design) skill, one diagram type per view, *before* and *after* side by side, all in `openspec/changes/<name>/delta.html`. No Mermaid, ASCII or hand-written SVG instead of it. The UI screens go into the same file as plain HTML. Skip the diagrams that do not change.
+
+The skill is not installed: stop and tell the user to install it (`/plugin marketplace add cathrynlavery/diagram-design`, then `/plugin install diagram-design@diagram-design`). For S and above `change_gate.py lint` fails without `delta.html`.
 
 ### 6. Hand off
 
@@ -116,7 +119,7 @@ Change ready for review: openspec/changes/<name>/
 - Proposal: <one line>
 - Requirements: <n> (scenarios: <n>)
 - Tasks: <n>, class <XS|S|M|L> (<why>)
-- Visual delta: openspec/changes/<name>/delta.html (or design.md#visual-delta)
+- Visual delta: openspec/changes/<name>/delta.html (XS: before/after in proposal.md)
 - Open questions / assumptions / UNVERIFIED: <list or "none">
 
 Review the delta, ask questions, then approve with:

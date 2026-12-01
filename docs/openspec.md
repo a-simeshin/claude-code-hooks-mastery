@@ -8,7 +8,7 @@ openspec/changes/<name>/
 ├── proposal.md      why, what changes, impact, assumptions, UNVERIFIED
 ├── specs/<capability>/spec.md   ADDED / MODIFIED / REMOVED / RENAMED requirements with WHEN/THEN scenarios
 ├── design.md        research, Context7 findings with versions, decisions (when needed)
-├── delta.html       visual before/after (diagram-design), or Mermaid in design.md
+├── delta.html       visual before/after drawn with diagram-design (required from class S)
 └── tasks.md         checkbox tasks, each with Files: and Tests:
 ```
 
