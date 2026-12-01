@@ -1,6 +1,6 @@
 # Java Testing Standards
 
-<!-- section:philosophy -->
+<!-- section:philosophy tags=testing -->
 
 ## Философия тестирования
 
@@ -110,7 +110,7 @@ void createOrder_withValidRequest_returns201() {
 
 ---
 
-<!-- section:structure -->
+<!-- section:structure tags=testing -->
 
 # Part 1: Базовые паттерны
 
@@ -360,7 +360,7 @@ class OrderServiceIntegrationTest extends BaseIntegrationTest {
 
 ---
 
-<!-- section:integration -->
+<!-- section:integration tags=testing,integration -->
 
 # Part 2: Реальные интеграционные тесты
 
@@ -466,7 +466,7 @@ logging:
 
 <!-- /section:integration -->
 
-<!-- section:http -->
+<!-- section:http tags=testing,http,api -->
 
 ## 8. HTTP Integration Tests
 
@@ -573,7 +573,7 @@ class OrderControllerIntegrationTest extends BaseIntegrationTest {
 
 <!-- /section:http -->
 
-<!-- section:kafka -->
+<!-- section:kafka tags=testing,messaging -->
 
 ## 9. Kafka Integration Tests
 
@@ -638,7 +638,7 @@ class OrderKafkaIntegrationTest extends BaseIntegrationTest {
 
 <!-- /section:kafka -->
 
-<!-- section:jdbc -->
+<!-- section:jdbc tags=testing,db -->
 
 ## 10. JDBC Integration Tests
 
@@ -727,7 +727,7 @@ class OrderRepositoryIntegrationTest extends BaseIntegrationTest {
 
 <!-- /section:jdbc -->
 
-<!-- section:wiremock -->
+<!-- section:wiremock tags=testing,http,mocking -->
 
 ## 11. External API Tests (WireMock)
 
@@ -822,7 +822,7 @@ class PaymentGatewayIntegrationTest extends BaseIntegrationTest {
 
 ---
 
-<!-- section:mockito -->
+<!-- section:mockito tags=testing,mocking -->
 
 # Part 3: Unit тесты с Mocks (для Coverage)
 
@@ -943,7 +943,7 @@ class OrderServiceUnitTest {
 
 ---
 
-<!-- section:e2e -->
+<!-- section:e2e tags=testing,e2e,frontend -->
 
 # Part 4: UI/E2E Testing (Selenide + Testcontainers)
 
@@ -1379,7 +1379,7 @@ class OrderServiceTest {
 
 ---
 
-<!-- section:maven -->
+<!-- section:maven tags=testing,build,ci -->
 
 # Part 6: Package Structure & Maven Configuration
 

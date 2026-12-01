@@ -34,28 +34,27 @@ fi
 # Directories owned entirely by this extension
 OWNED_DIRS=(
     .claude/hooks
-    .claude/status_lines
-    .claude/output-styles
     .claude/refs
 )
 
 # Individual files in shared directories
 OWNED_FILES=(
     # agents
-    .claude/agents/context-router.md
-    .claude/agents/meta-agent.md
     .claude/agents/team/builder.md
     .claude/agents/team/plan-reviewer.md
     .claude/agents/team/validator.md
     # commands
-    .claude/commands/all_tools.md
+    .claude/commands/approve.md
     .claude/commands/plan_w_team.md
-    .claude/commands/plan.md
     .claude/commands/smart_build.md
-    .claude/commands/update_status_line.md
-    # settings
-    .claude/settings.json
 )
+
+# settings: install.sh keeps an existing settings.json and puts ours next to it
+if [ -f .claude/settings.hooks-mastery.json ]; then
+    OWNED_FILES+=(.claude/settings.hooks-mastery.json)
+else
+    OWNED_FILES+=(.claude/settings.json)
+fi
 
 # Show what will be removed
 echo "Will remove:"
@@ -75,7 +74,7 @@ for item in .claude/*; do
     basename=$(basename "$item")
     # Skip items we own
     case "$basename" in
-        hooks|status_lines|output-styles|refs|settings.json) continue ;;
+        hooks|refs|settings.json|settings.hooks-mastery.json) continue ;;
     esac
     echo -e "  ${GREEN}$item${NC}"
     KEPT=true

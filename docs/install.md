@@ -8,8 +8,7 @@ One-line installer that copies the `.claude/` directory into your project.
 curl -fsSL https://raw.githubusercontent.com/a-simeshin/claude-code-hooks-mastery/main/install.sh | bash
 ```
 
-Interactive prompts:
-1. **TTS** — enable/disable text-to-speech notifications
+Interactive prompt: start Claude Code with `--dangerously-skip-permissions` (agentic mode).
 
 ## Non-Interactive Install
 
@@ -19,15 +18,9 @@ For CI pipelines or Claude Code automation:
 bash install.sh --force
 ```
 
-With custom options:
-
-```bash
-TTS_ENABLED=y bash install.sh --force
-```
-
 | Variable | Values | Default |
 |----------|--------|---------|
-| `TTS_ENABLED` | `y` / `n` | `n` |
+| `AGENTIC_MODE` | `y` / `n` | `n` |
 
 ## What Gets Installed
 
@@ -36,7 +29,7 @@ TTS_ENABLED=y bash install.sh --force
 ├── commands/          — slash commands (plan_w_team, smart_build, etc.)
 ├── agents/team/       — agent definitions (builder, validator, plan-reviewer)
 ├── hooks/             — context router, section loader, validators
-├── refs/              — coding standards (Java, React, Python)
+├── refs/              # tagged standards (Java, React, Python; project layers in refs/project/)
 ├── settings.json      — hook configuration
 └── CLAUDE.md          — project instructions
 ```

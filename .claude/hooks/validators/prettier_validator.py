@@ -14,12 +14,11 @@ import sys
 from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).parent
-LOG_FILE = SCRIPT_DIR / "prettier_validator.log"
 
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s - %(levelname)s - %(message)s",
-    handlers=[logging.FileHandler(LOG_FILE), logging.StreamHandler()],
+    handlers=[logging.StreamHandler()],
 )
 logger = logging.getLogger(__name__)
 

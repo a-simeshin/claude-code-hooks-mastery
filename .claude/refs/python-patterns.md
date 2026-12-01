@@ -4,7 +4,7 @@
 
 **Testing:** см. `.claude/refs/python-testing.md`
 
-<!-- section:layout -->
+<!-- section:layout tags=build,config -->
 
 # Part 1: Project Layout & Toolchain
 
@@ -184,7 +184,7 @@ repos:
 
 ---
 
-<!-- section:typing -->
+<!-- section:typing tags=code,typing -->
 
 # Part 2: Type System
 
@@ -441,7 +441,7 @@ class OrderService:
 
 ---
 
-<!-- section:data -->
+<!-- section:data tags=code,data -->
 
 # Part 3: Data Modeling
 
@@ -561,7 +561,7 @@ class Priority(IntEnum):
 
 ---
 
-<!-- section:errors -->
+<!-- section:errors tags=errors -->
 
 # Part 4: Error Handling
 
@@ -741,7 +741,7 @@ def withdraw(account: Account, amount: Decimal) -> None:
 
 ---
 
-<!-- section:logging -->
+<!-- section:logging tags=logging -->
 
 # Part 5: Logging
 
@@ -799,7 +799,7 @@ logger.info(f"Обработка платежа: order={order_id}, amount={amoun
 
 ---
 
-<!-- section:io -->
+<!-- section:io tags=io -->
 
 # Part 6: I/O & Resources
 
@@ -896,7 +896,7 @@ async def db_transaction(session: AsyncSession) -> AsyncIterator[AsyncSession]:
 
 ---
 
-<!-- section:idiom -->
+<!-- section:idiom tags=code -->
 
 # Part 7: Functional Idioms
 
@@ -1114,7 +1114,7 @@ async def get_dashboard(user_id: int) -> Dashboard:
 
 ---
 
-<!-- section:fastapi -->
+<!-- section:fastapi tags=api,http -->
 
 # Part 8: FastAPI Patterns
 
@@ -1471,7 +1471,7 @@ async def health(settings: Annotated[Settings, Depends(get_settings)]) -> dict[s
 
 ---
 
-<!-- section:concurrency -->
+<!-- section:concurrency tags=concurrency -->
 
 # Part 9: Async Concurrency & FastAPI Performance
 

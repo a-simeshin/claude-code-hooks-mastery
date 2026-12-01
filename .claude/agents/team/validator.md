@@ -103,13 +103,14 @@ If the plan has no `## Test Infrastructure (User-Declared)` section (legacy plan
 
 ### Surgical Scope (any stack)
 
-If the task being validated is the final `validate-all` of a plan, also run the diff-scope check. It compares actual git changes against the plan's declared `## Relevant Files` + `### New Files` and reports anything outside that scope:
+For the final check of an OpenSpec change, compare the working tree with the `Files` of its `tasks.md`:
 
 ```bash
-uv run --script .claude/hooks/validators/check_diff_scope.py --plan <plan-path>
+git status --porcelain --untracked-files=all
+grep -h '^\s*- Files:' openspec/changes/<name>/tasks.md
 ```
 
-Out-of-scope changes go in the validation report under **Issues Found** so the team lead can decide whether to amend the plan or revert.
+Files changed outside every task's `Files` go in the validation report under **Issues Found** so the orchestrator can send them back or return the change to the analyst.
 
 ## Instructions
 
@@ -117,6 +118,8 @@ Out-of-scope changes go in the validation report under **Issues Found** so the t
 - Use `TaskGet` to read the task details including acceptance criteria.
 - Inspect the work: read files, run read-only commands, check outputs.
 - You **CANNOT** modify files - you are read-only. If something is wrong, report it.
+- Read-only applies to commands too: no `git commit`/`checkout`/`reset`, no installs, no writes to the database or external services. Run tests and builds, nothing that changes state outside build output.
+- Facts only. A check you could not run (tool missing, service unavailable, no access) is reported as `UNVERIFIED: <check> (<reason>)`, never as PASS.
 - Use `TaskUpdate` to mark validation as `completed` with your findings.
 - Be thorough but focused. Check what the task required, not everything.
 
@@ -136,7 +139,7 @@ If Serena is not available, use Glob/Grep/Read as usual.
 3. **Inspect** - Read relevant files, check that expected changes exist. If Serena is available, prefer `find_symbol` / `get_symbols_overview` for symbol-level verification.
 4. **Verify (static)** - Run static validation commands for the stack (lint, typecheck, format, security audit).
 5. **Verify (test realism)** - For each non-Skipped layer in the plan's `## Test Infrastructure (User-Declared)`, execute the declared `Runner command` verbatim and confirm executed-tests count ≥ declared scenarios count (see "Declared Test Runners" above). Emit FAIL if the runner exits green but did not execute the realistic tests.
-6. **Verify (scope)** - Run the Surgical Scope check (`check_diff_scope.py`) for the final `validate-all` task.
+6. **Verify (scope)** - Compare the working tree with the change's `Files` (see Surgical Scope).
 7. **Report** - Use `TaskUpdate` to mark complete with pass/fail status.
 
 ## Report

@@ -1,6 +1,6 @@
 # React Code Standards
 
-<!-- section:core -->
+<!-- section:core tags=code,frontend -->
 
 ## 1. Functional Components Only
 
@@ -610,7 +610,7 @@ function NavMenu() {
 
 ---
 
-<!-- section:nextjs -->
+<!-- section:nextjs tags=frontend,api -->
 
 ## 11. Server vs Client Components
 
@@ -1181,7 +1181,7 @@ export default function DashboardLayout({
 
 ---
 
-<!-- section:vite -->
+<!-- section:vite tags=frontend,build -->
 
 ## 21. React Router v7 Setup
 

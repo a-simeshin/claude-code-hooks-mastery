@@ -1,6 +1,6 @@
 # Python Testing Standards
 
-<!-- section:philosophy -->
+<!-- section:philosophy tags=testing -->
 
 ## Философия тестирования
 
@@ -106,7 +106,7 @@ async def test_create_order_with_valid_request_returns_201(client):
 
 ---
 
-<!-- section:structure -->
+<!-- section:structure tags=testing -->
 
 # Part 1: Базовые паттерны
 
@@ -332,7 +332,7 @@ class TestOrderService:
 
 ---
 
-<!-- section:config -->
+<!-- section:config tags=testing,config -->
 
 # Part 2: pytest Configuration
 
@@ -447,7 +447,7 @@ async def auth_headers(client: AsyncClient) -> dict[str, str]:
 
 ---
 
-<!-- section:fixtures -->
+<!-- section:fixtures tags=testing -->
 
 # Part 3: Fixtures
 
@@ -666,7 +666,7 @@ async def kafka_consumer(kafka_bootstrap: str) -> AsyncIterator[AIOKafkaConsumer
 
 ---
 
-<!-- section:parametrize -->
+<!-- section:parametrize tags=testing -->
 
 # Part 4: Parametrization
 
@@ -774,7 +774,7 @@ def test_order_id_present(order_in_status: Order) -> None:
 
 ---
 
-<!-- section:integration -->
+<!-- section:integration tags=testing,integration -->
 
 # Part 5: Integration Tests
 
@@ -1083,7 +1083,7 @@ class TestOrderRepository:
 
 ---
 
-<!-- section:unit -->
+<!-- section:unit tags=testing,mocking -->
 
 # Part 6: Unit Tests with Mocks
 
@@ -1282,7 +1282,7 @@ def test_billing_cycle():
 
 ---
 
-<!-- section:property -->
+<!-- section:property tags=testing -->
 
 # Part 7: Property-Based Testing (Hypothesis)
 
@@ -1404,7 +1404,7 @@ Hypothesis **сам сохраняет** упавшие кейсы в `.hypothes
 
 ---
 
-<!-- section:snapshot -->
+<!-- section:snapshot tags=testing -->
 
 # Part 8: Snapshot Testing
 
@@ -1458,7 +1458,7 @@ def test_order_response():
 
 ---
 
-<!-- section:async -->
+<!-- section:async tags=testing,concurrency -->
 
 # Part 9: Async Tests
 
@@ -1517,7 +1517,7 @@ def anyio_backend():
 
 ---
 
-<!-- section:test-data -->
+<!-- section:test-data tags=testing,data -->
 
 # Part 10: Test Data Builders
 
@@ -1636,7 +1636,7 @@ def test_create_user_with_realistic_data(faker: Faker, user_service):
 
 ---
 
-<!-- section:ci -->
+<!-- section:ci tags=testing,ci -->
 
 # Part 11: CI & Quality Gates
 
@@ -1792,7 +1792,7 @@ pytest -m "unit or integration"         # unit + integration
 
 ---
 
-<!-- section:dependencies -->
+<!-- section:dependencies tags=testing,build -->
 
 # Part 12: Test Dependencies
 

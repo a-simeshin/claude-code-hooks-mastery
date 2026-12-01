@@ -4,8 +4,9 @@
 # dependencies = []
 # ///
 """
-Maven compile validator for Java files.
-PostToolUse hook - checks compilation after Write/Edit operations.
+Maven build check, run once after a builder by change_scope.py.
+Compiles main and test code of the whole reactor (the topmost pom.xml), so a
+change in one module that breaks another is caught.
 """
 import json
 import logging
@@ -14,24 +15,26 @@ import sys
 from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).parent
-LOG_FILE = SCRIPT_DIR / "maven_compile_validator.log"
 
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s - %(levelname)s - %(message)s",
-    handlers=[logging.FileHandler(LOG_FILE), logging.StreamHandler()],
+    handlers=[logging.StreamHandler()],
 )
 logger = logging.getLogger(__name__)
 
 
 def find_pom_root(file_path: str) -> Path | None:
-    """Find Maven project root (directory with pom.xml)."""
+    """Reactor root: the topmost directory with pom.xml above the file."""
+    found = None
     current = Path(file_path).parent
     while current.parent != current:
         if (current / "pom.xml").exists():
-            return current
+            found = current
+        if (current / ".git").exists():  # do not climb out of the repository
+            break
         current = current.parent
-    return None
+    return found
 
 
 def main():
@@ -45,7 +48,7 @@ def main():
     logger.info(f"Maven compile validator called for: {file_path}")
 
     # Skip non-Java files
-    if not file_path.endswith(".java"):
+    if not (file_path.endswith(".java") or Path(file_path).name == "pom.xml"):
         logger.info("Skipping non-Java file")
         print(json.dumps({}))
         return
@@ -57,14 +60,14 @@ def main():
         print(json.dumps({}))
         return
 
-    logger.info(f"Running mvn compile in {project_root}")
+    logger.info(f"Running mvn compile test-compile in {project_root}")
 
     try:
         result = subprocess.run(
-            ["mvn", "compile", "-q", "-DskipTests"],
+            ["mvn", "-q", "-B", "compile", "test-compile"],
             capture_output=True,
             text=True,
-            timeout=180,
+            timeout=540,
             cwd=project_root,
         )
 

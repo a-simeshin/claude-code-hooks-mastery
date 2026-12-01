@@ -14,10 +14,25 @@
       "Bash(chmod:*)",
       "Bash(touch:*)"
     ],
-    "deny": []
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.local)",
+      "Read(./.env.production)",
+      "Read(**/.env)",
+      "Read(./secrets/**)"
+    ]
   },
   "hooks": {
     "PreToolUse": [
+      {
+        "matcher": "Agent|Task|Write|Edit|MultiEdit|NotebookEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv run --script $CLAUDE_PROJECT_DIR/.claude/hooks/change_gate.py"
+          }
+        ]
+      },
       {
         "matcher": "",
         "hooks": [
@@ -30,109 +45,21 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "",
+        "matcher": "Agent|Task",
         "hooks": [
           {
             "type": "command",
-            "command": "uv run --no-project $CLAUDE_PROJECT_DIR/.claude/hooks/post_tool_use.py"
+            "command": "uv run --script $CLAUDE_PROJECT_DIR/.claude/hooks/change_scope.py",
+            "timeout": 900
           }
         ]
-      }
-    ],
-    "Notification": [
+      },
       {
-        "matcher": "",
+        "matcher": "Write|Edit|MultiEdit",
         "hooks": [
           {
             "type": "command",
-            "command": "uv run --no-project $CLAUDE_PROJECT_DIR/.claude/hooks/notification.py"
-          }
-        ]
-      }
-    ],
-    "Stop": [
-      {
-        "matcher": "",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "uv run --no-project $CLAUDE_PROJECT_DIR/.claude/hooks/stop.py --chat"
-          }
-        ]
-      }
-    ],
-    "SubagentStop": [
-      {
-        "matcher": "",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "uv run --no-project $CLAUDE_PROJECT_DIR/.claude/hooks/subagent_stop.py"
-          }
-        ]
-      }
-    ],
-    "UserPromptSubmit": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "uv run --no-project $CLAUDE_PROJECT_DIR/.claude/hooks/user_prompt_submit.py --log-only --store-last-prompt --name-agent"
-          }
-        ]
-      }
-    ],
-    "PreCompact": [
-      {
-        "matcher": "",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "uv run --no-project $CLAUDE_PROJECT_DIR/.claude/hooks/pre_compact.py"
-          }
-        ]
-      }
-    ],
-    "SessionStart": [
-      {
-        "matcher": "",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "uv run --no-project $CLAUDE_PROJECT_DIR/.claude/hooks/session_start.py"
-          }
-        ]
-      }
-    ],
-    "SessionEnd": [
-      {
-        "matcher": "",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "uv run --no-project $CLAUDE_PROJECT_DIR/.claude/hooks/session_end.py"
-          }
-        ]
-      }
-    ],
-    "PermissionRequest": [
-      {
-        "matcher": "",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "uv run --no-project $CLAUDE_PROJECT_DIR/.claude/hooks/permission_request.py --log-only"
-          }
-        ]
-      }
-    ],
-    "PostToolUseFailure": [
-      {
-        "matcher": "",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "uv run --no-project $CLAUDE_PROJECT_DIR/.claude/hooks/post_tool_use_failure.py"
+            "command": "uv run --script $CLAUDE_PROJECT_DIR/.claude/hooks/validators/validator_dispatcher.py"
           }
         ]
       }

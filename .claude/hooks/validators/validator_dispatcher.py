@@ -13,14 +13,18 @@ Savings: ~57% fewer subprocess invocations per Write/Edit operation.
 
 Extension mapping:
   .py          → ruff, ty, bandit
-  .java        → spotless, maven_compile (+ jacoco/pmd for test files)
-  .ts/.tsx     → eslint, tsc
+  .java        → spotless, pmd
+  .ts/.tsx     → eslint
   .js/.jsx     → eslint, prettier
   .mjs/.cjs    → eslint
   .css/.scss   → prettier
   .json        → prettier
-  pom.xml      → maven_compile, ossindex
+  pom.xml      → ossindex
   other        → no validators (skip)
+
+Project-wide checks do not run per edit: compilation (maven_compile, tsc) runs
+once after each builder in change_scope.py, coverage (jacoco) in the validator
+agent's final pass.
 """
 import json
 import logging
@@ -30,22 +34,21 @@ import sys
 from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).parent
-LOG_FILE = SCRIPT_DIR / "validator_dispatcher.log"
 
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s | %(levelname)s | %(message)s",
     datefmt="%Y-%m-%d %H:%M:%S",
-    handlers=[logging.FileHandler(LOG_FILE, mode="a")],
+    handlers=[logging.StreamHandler()],
 )
 logger = logging.getLogger(__name__)
 
 # Extension → validator scripts mapping
 EXTENSION_MAP: dict[str, list[str]] = {
     ".py": ["ruff_validator.py", "ty_validator.py", "bandit_validator.py"],
-    ".java": ["spotless_validator.py", "maven_compile_validator.py"],
-    ".ts": ["eslint_validator.py", "tsc_validator.py"],
-    ".tsx": ["eslint_validator.py", "tsc_validator.py"],
+    ".java": ["spotless_validator.py", "pmd_validator.py"],
+    ".ts": ["eslint_validator.py"],
+    ".tsx": ["eslint_validator.py"],
     ".js": ["eslint_validator.py", "prettier_validator.py"],
     ".jsx": ["eslint_validator.py", "prettier_validator.py"],
     ".mjs": ["eslint_validator.py"],
@@ -63,16 +66,8 @@ def get_validators_for_file(file_path: str) -> list[str]:
 
     validators = list(EXTENSION_MAP.get(ext, []))
 
-    # Special case: pom.xml → maven_compile + ossindex
     if filename == "pom.xml":
-        validators = ["maven_compile_validator.py", "ossindex_validator.py"]
-
-    # Special case: Java test files → add jacoco and pmd
-    if ext == ".java":
-        if filename.endswith("Test.java") or filename.endswith("IT.java"):
-            validators.append("jacoco_validator.py")
-        # PMD for all Java files
-        validators.append("pmd_validator.py")
+        validators = ["ossindex_validator.py"]
 
     return validators
 

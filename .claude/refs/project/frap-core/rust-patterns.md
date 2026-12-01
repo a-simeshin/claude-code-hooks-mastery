@@ -1,6 +1,6 @@
 # Rust Code Standards (frap-core)
 
-<!-- section:basics -->
+<!-- section:basics tags=code -->
 
 ## Idiomatic, flat, atomic
 
@@ -43,7 +43,7 @@ pub fn build_element_map(snapshot: &DOMSnapshot, options: &MapOptions) -> Elemen
 
 <!-- /section:basics -->
 
-<!-- section:perf -->
+<!-- section:perf tags=performance -->
 
 ## Avoid accidental O(n²)
 

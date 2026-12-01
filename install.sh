@@ -56,9 +56,17 @@ trap "rm -rf $TMP_DIR" EXIT
 echo "Downloading from github.com/${REPO}..."
 curl -fsSL "https://github.com/${REPO}/archive/refs/heads/${BRANCH}.tar.gz" | tar -xz -C "$TMP_DIR"
 
-# Copy .claude folder (merge if exists)
+# Copy .claude folder (merge if exists). An existing settings.json is the user's: keep it,
+# put ours next to it for a manual merge.
+SRC="$TMP_DIR/claude-code-hooks-mastery-${BRANCH}/.claude"
 mkdir -p .claude
-cp -r "$TMP_DIR/claude-code-hooks-mastery-${BRANCH}/.claude/." .claude/
+SETTINGS_FILE=".claude/settings.json"
+if [ -f "$SETTINGS_FILE" ]; then
+    mv "$SRC/settings.json" "$SRC/settings.hooks-mastery.json"
+    SETTINGS_FILE=".claude/settings.hooks-mastery.json"
+    echo -e "${YELLOW}Kept your .claude/settings.json; ours is in ${SETTINGS_FILE}: merge its hooks and permissions by hand${NC}"
+fi
+cp -r "$SRC/." .claude/
 
 echo ""
 echo -e "${GREEN}Configuration${NC}"
@@ -69,27 +77,11 @@ if [ -t 0 ] && [ -e /dev/tty ]; then
     INTERACTIVE=true
 else
     INTERACTIVE=false
-    echo -e "${YELLOW}Non-interactive mode: using defaults (status=1, tts=off, agentic=off)${NC}"
+    echo -e "${YELLOW}Non-interactive mode: using defaults (agentic=off)${NC}"
 fi
 
 # ─────────────────────────────────────────────────────────────
-# 1. TTS Notifications
-# ─────────────────────────────────────────────────────────────
-echo ""
-if [ "$INTERACTIVE" = true ]; then
-    read -p "Enable TTS notifications? (requires ElevenLabs/OpenAI) [y/N]: " -n 1 -r TTS_CHOICE </dev/tty
-    echo
-else
-    TTS_CHOICE="${TTS_ENABLED:-n}"
-fi
-if [[ $TTS_CHOICE =~ ^[Yy]$ ]]; then
-    TTS_ENABLED=true
-else
-    TTS_ENABLED=false
-fi
-
-# ─────────────────────────────────────────────────────────────
-# 2. Agentic Mode
+# Agentic Mode
 # ─────────────────────────────────────────────────────────────
 echo ""
 echo -e "${YELLOW}Agentic mode runs without permission prompts.${NC}"
@@ -104,17 +96,6 @@ fi
 # Apply configuration
 # ─────────────────────────────────────────────────────────────
 echo ""
-SETTINGS_FILE=".claude/settings.json"
-
-# TTS
-if [ "$TTS_ENABLED" = false ]; then
-    # Remove --notify flags
-    sed -i.bak 's/ --notify//g' "$SETTINGS_FILE" && rm -f "$SETTINGS_FILE.bak"
-    echo "  TTS: disabled"
-else
-    echo "  TTS: enabled"
-fi
-
 echo "  Validators: Java, React/TS, Python (all installed)"
 echo ""
 echo -e "${GREEN}Done!${NC}"
