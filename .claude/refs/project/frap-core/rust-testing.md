@@ -1,6 +1,6 @@
 # Rust Testing Standards (frap-core)
 
-<!-- section:structure -->
+<!-- section:structure tags=testing -->
 
 ## Unit tests live next to code
 
@@ -38,7 +38,7 @@ mod tests {
 
 <!-- /section:structure -->
 
-<!-- section:integration -->
+<!-- section:integration tags=testing,integration -->
 
 ## Integration / contract tests
 

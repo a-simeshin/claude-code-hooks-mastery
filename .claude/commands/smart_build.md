@@ -32,16 +32,22 @@ openspec show $ARGUMENTS --json
 
 Read `proposal.md`, the spec deltas, `design.md` and `delta.html` if present, and `tasks.md`. Every task has `Files` (what it may touch) and `Tests` (which scenarios it proves). This is the whole contract: you do not add scope.
 
-### 2. Route knowledge per task
+### 2. Tag each task and route knowledge
 
-For each open task, select the reference sections its builder needs and load them:
+See which tags exist for this repo (they depend on its manifests and project layers):
 
 ```bash
-echo '<task title> <Files> <Tests>' | uv run --script .claude/hooks/context_router.py | \
+uv run --script .claude/hooks/context_router.py --vocab
+```
+
+For each open task pick the tags that describe the work from its `Files` and `Tests` (e.g. a Kafka consumer with an integration test: `code, messaging, testing, integration`). A section is loaded only when **all** its tags are among the task's tags, so add a tag only if the task really does that kind of work. Then load the sections:
+
+```bash
+echo 'Tags: <tags>' | uv run --script .claude/hooks/context_router.py | \
   uv run --script .claude/hooks/section_loader.py
 ```
 
-The loaded sections go into **that builder's prompt**, not into your own working notes.
+The loaded sections go into **that builder's prompt**, not into your own working notes. Record the tags per task in your report.
 
 ### 3. Dispatch builders
 
@@ -54,6 +60,7 @@ Agent({
   prompt: "Change: openspec/changes/<name>/ (approved). Task <id>: <title>.
 Files: <Files line>
 Tests: <Tests line, with the full WHEN/THEN text of each scenario>
+Tags: <tags from step 2>
 Reference sections:
 <output of step 2>
 When done, tick `- [x] <id>` in tasks.md and reply with: changed files, the test command and its result."
@@ -84,7 +91,7 @@ If the work shows the change itself is wrong (a needed file is missing from ever
 
 ```
 Change: openspec/changes/<name>/
-Tasks: <done>/<total>
+Tasks: <done>/<total> (tags per task: <id: tags>)
 Changed files: <list>
 Tests: <command> -> <passed>/<total>
 Scenarios: <each scenario -> test -> pass/fail>

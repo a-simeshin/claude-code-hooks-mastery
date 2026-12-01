@@ -36,7 +36,7 @@ TTS_ENABLED=y bash install.sh --force
 ├── commands/          — slash commands (plan_w_team, smart_build, etc.)
 ├── agents/team/       — agent definitions (builder, validator, plan-reviewer)
 ├── hooks/             — context router, section loader, validators
-├── refs/              — coding standards (Java, React, Python)
+├── refs/              # tagged standards (Java, React, Python; project layers in refs/project/)
 ├── settings.json      — hook configuration
 └── CLAUDE.md          — project instructions
 ```

@@ -1,6 +1,6 @@
 # Java Code Standards
 
-<!-- section:basics -->
+<!-- section:basics tags=code,api -->
 
 ## 1. No-Nest Rule
 
@@ -424,7 +424,7 @@ Grep("@RestController", type="java")
 
 ---
 
-<!-- section:java17 -->
+<!-- section:java17 tags=code -->
 
 # Modern Java Features (17+)
 
@@ -549,7 +549,7 @@ String json = """
 
 <!-- /section:java17 -->
 
-<!-- section:errors -->
+<!-- section:errors tags=errors,api -->
 
 ## 13. Обработка ошибок в Spring Boot
 
@@ -646,7 +646,7 @@ public Order getById(@PathVariable final String id) {
 
 <!-- /section:errors -->
 
-<!-- section:java17 -->
+<!-- section:java17 tags=code -->
 
 ## 14. Named Constants
 
@@ -708,7 +708,7 @@ public void copyData(Path source, Path target) throws IOException {
 
 ---
 
-<!-- section:java21 -->
+<!-- section:java21 tags=code,concurrency -->
 
 # Java 21+ Features (⚠️ Требует Java 21)
 

@@ -53,7 +53,7 @@ flowchart TB
     lint --> approve["/approve &lt;name&gt; (human only)<br/>x-approved + content hash"]
 
     subgraph Orchestrator["/smart_build &lt;name&gt; (no Write/Edit)"]
-        gate["change_gate.py check"] --> route["context_router.py + section_loader.py<br/>per task"]
+        gate["change_gate.py check"] --> route["tags per task<br/>context_router.py + section_loader.py"]
         route --> builder["builder per task<br/>(gate denies spawn without approval)"]
         builder --> artifact["git status vs task Files"]
         artifact -->|missing / out of scope| builder
@@ -73,7 +73,7 @@ flowchart TB
 
 | Возможность | Что делает | vs Оригинал | Docs |
 |-------------|-----------|-------------|------|
-| **Context Routing** | Маршрутизация по ключевым словам — загружает только нужные refs для задачи, без затрат на LLM | Оригинал загружает все refs в контекст | [docs/context-routing.md](docs/context-routing.md) |
+| **Context Routing** | Маршрутизация по тегам со слоями base, project и repo: загружает только нужные задаче refs, без затрат на LLM | Оригинал загружает все refs в контекст | [docs/context-routing.md](docs/context-routing.md) |
 | **Аналитик и апрув** | `/plan_w_team` превращает запрос в изменение OpenSpec; апрув ставит только человек командой `/approve`, без него воркеры не запускаются | Нет в оригинале | [docs/plan-w-team.md](docs/plan-w-team.md) |
 | **Testing Strategy** | Обязательная пирамида тестирования 80/15/5 (unit / integration-API / UI e2e), выделенная задача `write-tests` | Нет в оригинале | [docs/testing-strategy.md](docs/testing-strategy.md) |
 | **Plan Review** | Двухэтапный гейт перед сборкой: структурный валидатор + 8-критериальный критик на Opus | Нет в оригинале | [docs/plan-review.md](docs/plan-review.md) |
@@ -95,7 +95,7 @@ Flow этого форка **полностью покрывает** четыр�
 | **§1 Think Before Coding** — допущения, неоднозначности, tradeoffs | `plan_w_team` Interview Round 1 + Round 2 (`AskUserQuestion`); plan-reviewer критерии #1 Problem Alignment, #3 Questions Gap | Сильно — формализованный гейт |
 | **§2 Simplicity First** — минимум кода, без спекулятивных абстракций | plan-reviewer критерий #5 Overengineering — явный FAIL | Сильно — гейт |
 | **§3 Surgical Changes** — трогать только нужное, без скоупкрипа | plan-reviewer критерий #9 Surgical Scope (до сборки); `check_diff_scope.py` (после сборки, сравнивает git diff с Relevant Files плана) | Сильно — гейт + пост-проверка |
-| **§3 Match existing style** | Stack-aware refs автозагружаются `context_router.py` (`refs/*-patterns.md`) + Context7 для актуальных API | Сильно |
+| **§3 Match existing style** | Refs по тегам задачи через `context_router.py`, слои project и repo переопределяют base + Context7 для актуальных API | Сильно |
 | **§4 Goal-Driven Execution** — верифицируемые критерии успеха | `validate_plan.py` требует `## Acceptance Criteria`; `validator_dispatcher.py` запускает ruff/ty/eslint/tsc/spotless на каждом Write/Edit | Сильно — автоэнфорс |
 
 ## MCP-интеграции

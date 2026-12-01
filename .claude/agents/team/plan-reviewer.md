@@ -53,10 +53,11 @@ If Serena is not available, fall back to Glob/Grep/Read as usual.
 
 ### Step 3: Load Relevant Standards
 
-Run the context router to determine which coding standards apply:
+Load the standards for the tags that describe the planned work (`--vocab` lists the tags available in this repo):
 
 ```bash
-echo '<task description from plan>' | uv run --script .claude/hooks/context_router.py | \
+uv run --script .claude/hooks/context_router.py --vocab
+echo 'Tags: <tags>' | uv run --script .claude/hooks/context_router.py | \
   uv run --script .claude/hooks/section_loader.py
 ```
 

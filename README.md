@@ -53,7 +53,7 @@ flowchart TB
     lint --> approve["/approve &lt;name&gt; (human only)<br/>x-approved + content hash"]
 
     subgraph Orchestrator["/smart_build &lt;name&gt; (no Write/Edit)"]
-        gate["change_gate.py check"] --> route["context_router.py + section_loader.py<br/>per task"]
+        gate["change_gate.py check"] --> route["tags per task<br/>context_router.py + section_loader.py"]
         route --> builder["builder per task<br/>(gate denies spawn without approval)"]
         builder --> artifact["git status vs task Files"]
         artifact -->|missing / out of scope| builder
@@ -73,7 +73,7 @@ This fork extends [@disler](https://github.com/disler)'s original repository.
 
 | Feature | What it does | vs Original | Docs |
 |---------|-------------|-------------|------|
-| **Context Routing** | Keyword-based section routing — loads only relevant refs per task, zero LLM cost | Original loads all refs into context | [docs/context-routing.md](docs/context-routing.md) |
+| **Context Routing** | Tag-based section routing with base, project and repo layers: loads only the refs a task needs, zero LLM cost | Original loads all refs into context | [docs/context-routing.md](docs/context-routing.md) |
 | **Analyst + approval** | `/plan_w_team` grooms the request into an OpenSpec change; only a human can `/approve` it, and builders cannot start without that approval | Not in original | [docs/plan-w-team.md](docs/plan-w-team.md) |
 | **Testing Strategy** | Enforced 80/15/5 test pyramid (unit / integration-API / UI e2e), dedicated `write-tests` task | Not in original | [docs/testing-strategy.md](docs/testing-strategy.md) |
 | **Plan Review** | Two-stage gate before build: structural validator + 8-criteria Opus architect critic | Not in original | [docs/plan-review.md](docs/plan-review.md) |
@@ -95,7 +95,7 @@ Compatible with any project that drops its own `CLAUDE.md` in the root: the `bui
 | **§1 Think Before Coding** — assumptions, ambiguity, tradeoffs | `plan_w_team` Interview Round 1 + Round 2 (`AskUserQuestion`); plan-reviewer criteria #1 Problem Alignment, #3 Questions Gap | Strong — formalized gate |
 | **§2 Simplicity First** — minimum code, no speculative abstractions | plan-reviewer criterion #5 Overengineering — explicit FAIL | Strong — gate |
 | **§3 Surgical Changes** — touch only what's needed, no scope creep | plan-reviewer criterion #9 Surgical Scope (pre-build); `check_diff_scope.py` (post-build, compares git diff vs plan's Relevant Files) | Strong — gate + post-check |
-| **§3 Match existing style** | Stack-aware refs auto-loaded by `context_router.py` (`refs/*-patterns.md`) + Context7 for live API docs | Strong |
+| **§3 Match existing style** | Refs chosen by task tags via `context_router.py`, project and repo layers override the base + Context7 for live API docs | Strong |
 | **§4 Goal-Driven Execution** — verifiable success criteria | `validate_plan.py` requires `## Acceptance Criteria`; `validator_dispatcher.py` runs ruff/ty/eslint/tsc/spotless on every Write/Edit | Strong — auto-enforced |
 
 ## MCP Integrations

@@ -19,143 +19,61 @@ This creates a tradeoff:
 
 ## Solution
 
-A deterministic keyword router that reads the task description, detects which file types the agent will work with, and loads **only the matching standard sections**.
-
-The key guarantee: **the right standards are always loaded for the right file type**. If the agent is editing `.java` files — it gets Java patterns. If it's working on `.tsx` — it gets React patterns. No manual selection, no guessing, no waste.
-
-For the task *"Add GET /api/tutors/{id} endpoint with 404 handling and integration test"*, the router detects keywords `endpoint`, `404`, `test` and loads exactly 4 sections:
-- `java-patterns#basics` — how you structure Spring controllers
-- `java-patterns#errors` — how you handle 404 with @ControllerAdvice
-- `java-testing#structure` — how you name tests and use AssertJ
-- `java-testing#http` — how you write MockMvc integration tests
-
-Result: **~5,800 tokens** instead of ~40,000. The builder gets exactly the context it needs — nothing more.
-
-```
-Task: "Add GET /api/tutors/{id} with 404 and integration test"
-
-CLAUDE.md approach:  java-patterns.md (full)     → 4,200 tokens
-                     java-testing.md (full)      → 8,600 tokens
-                     react-patterns.md (full)    → 13,500 tokens  ← irrelevant
-                     python-patterns.md (full)   → 55,000 tokens  ← irrelevant
-                     python-testing.md (full)    → 38,000 tokens  ← irrelevant
-                     Total:                       ~119,000 tokens
-
-Context routing:     java-patterns#basics        → 1,800 tokens
-                     java-patterns#errors        → 1,200 tokens
-                     java-testing#structure      → 1,400 tokens
-                     java-testing#http           → 1,400 tokens
-                     Total:                        ~5,800 tokens   (95% savings)
-```
-
-## How It Works
-
-```mermaid
-flowchart LR
-    A["Task description"] --> B["context_router.py<br/>keyword matching"]
-    B --> C["JSON: sections list"]
-    C --> D["section_loader.py"]
-    D --> E["Extracted sections<br/>~5k tokens"]
-    E --> F["Builder agent"]
-```
-
-### Step 1: Routing
-
-`context_router.py` — a Python script with a keyword-to-section mapping table. No LLM, no API calls.
-
-```bash
-echo "Add GET /api/tutors/{id} with 404 and test" | \
-  uv run --script .claude/hooks/context_router.py
-```
-
-Output:
-```json
-{
-  "sections": [
-    "java-patterns#basics",
-    "java-patterns#errors",
-    "java-testing#structure",
-    "java-testing#http"
-  ],
-  "reasoning": "Matched: endpoint, 404, test"
-}
-```
-
-The router understands both English and Russian keywords. It disambiguates stacks — `endpoint` alone is ambiguous, but `pom.xml` in the project resolves it to Java.
-
-### Step 2: Section Loading
-
-`section_loader.py` reads the JSON, opens the matching `.claude/refs/*.md` files, and extracts only the marked sections:
+Knowledge is split into **tagged sections**, and the orchestrator chooses tags per task. A deterministic router turns the tags into sections; no keyword guessing, no LLM call.
 
 ```markdown
-<!-- section:errors -->
-## Error Handling
-
-Use @ControllerAdvice with specific exception classes...
-<!-- /section:errors -->
+<!-- section:integration tags=testing,integration -->
+...
+<!-- /section:integration -->
 ```
 
+A section is loaded only when **all of its tags** are among the task's tags. `testing` alone gives the general testing sections (philosophy, structure); `testing, integration` adds the integration section; `testing, http, mocking` adds WireMock. The orchestrator gets the vocabulary with `--vocab` and tags each task from its `Files` and `Tests` in `tasks.md`. The analyst does not tag: tags are about which standards the builder needs, not about what to build.
+
+An unknown tag is an error that lists the vocabulary, so a typo never silently loads nothing. Tags match exactly: `test` does not match `testing`.
+
+## Layers
+
+| Layer | Where | Applies when |
+|---|---|---|
+| base | `.claude/refs/*.md` | always, filtered by stack (below) |
+| project | `.claude/refs/project/<id>/*.md` | `<id>/project.json` matches the repo |
+| repo | `.claude/knowledge/*.md` | always (lives in the repo being built) |
+
+A higher layer **replaces** a lower section with the same key. The key is `<file stem>#<section>`; a section in another file overrides it with `key=` in the marker:
+
+```markdown
+<!-- section:kafka tags=testing,messaging key=java-testing#kafka -->
+Our Kafka tests use the in-house broker stub, not Testcontainers.
+<!-- /section:kafka -->
+```
+
+**Stack filter.** Files named `java-*`, `python-*`, `react-*`, `rust-*` apply only when the repo has that stack's manifest: `pom.xml`/`build.gradle(.kts)`, `pyproject.toml`/`setup.py`/`requirements.txt`, `package.json` containing `"react"`, `Cargo.toml`. So `--vocab` and routing show only what applies to this repo. A repo with two stacks gets both stacks' sections for a shared tag.
+
+**Project layer.** `project.json` is `{"manifest": "Cargo.toml", "match": "frap"}`: the folder applies when that manifest exists and contains the string. The shipped example is `refs/project/frap-core/` (Rust standards of one engine).
+
+## Usage
+
 ```bash
-# Full pipeline: route → load
-echo "Add GET /api/tutors/{id} with 404 and test" | \
-  uv run --script .claude/hooks/context_router.py | \
+# What can be routed in this repo
+uv run --script .claude/hooks/context_router.py --vocab
+# {"tags": ["api", "build", ...], "layers": ["base", "project:frap-core"]}
+
+# Route and load (stdin: a "Tags:" line, or JSON {"tags": [...]})
+echo 'Tags: testing, integration' | uv run --script .claude/hooks/context_router.py | \
   uv run --script .claude/hooks/section_loader.py
 ```
 
-The builder receives focused, relevant context and writes code that matches your standards.
+The router prints `{"sections": ["refs/java-testing.md#integration", ...]}`: ids are paths relative to `.claude/`. The loader prints the sections as markdown with a token estimate and refuses ids that leave `.claude/`.
 
-### Step 3: Framework Auto-Detection
+## Who calls it
 
-The builder agent detects project frameworks from config files and guarantees the correct standards are loaded for each file type:
+- `/smart_build` (orchestrator), step 2: tags every task, loads its sections into the builder's prompt.
+- `plan-reviewer`: loads the standards for the planned work to check pattern compliance.
+- `builder`: only as a fallback when its prompt has no sections.
 
-```
-pom.xml                       → java-patterns + java-testing
-package.json + "next"         → react-patterns#core + #nextjs
-package.json + "vite"         → react-patterns#core + #vite
-package.json + "react" only   → react-patterns#core
-pyproject.toml + "fastapi"    → python-patterns#typing + #fastapi + #concurrency
-pyproject.toml only           → python-patterns#typing (+ #data, #errors по ключам)
-pytest/test/тест keyword      → python-testing#structure (companion auto)
-```
+## Why tags, not keywords
 
-This means in a monorepo with all three stacks, only the standards matching the current task's file types are loaded — never all at once.
-
-## Planning Integration
-
-In a multi-agent team workflow, the planner ([`/plan_w_team`](plan-w-team.md)) provides routing hints via a `**Stack**` field on each task. The validator enforces that keywords route to sections, and the builder receives the right standards at execution time. See [Plan With Team](plan-w-team.md) for details on the catalog, validation, and the two-round requirements interview.
-
-When [OpenSpec](openspec.md) is initialized, `/plan_w_team` also reads existing specs before planning (Step 2) to inform context routing decisions with domain knowledge from living specifications.
-
-## Reference Files
-
-Each ref file is split into sections with `<!-- section:name -->` markers. Only requested sections are loaded.
-
-| File | Sections | Content |
-|------|----------|---------|
-| `java-patterns.md` | `basics`, `java17`, `java21`, `errors`, `search` | Java 17/21, Spring Boot patterns |
-| `java-testing.md` | `philosophy`, `structure`, `integration`, `http`, `kafka`, `jdbc`, `wiremock`, `mockito`, `e2e`, `maven` | Testcontainers, Podman, Allure, Selenide |
-| `react-patterns.md` | `core`, `nextjs`, `vite` | React 19, Next.js 15 App Router, React Router v7 |
-| `python-patterns.md` | `layout`, `typing`, `data`, `errors`, `logging`, `io`, `idiom`, `fastapi`, `concurrency` | Python 3.12+ typing, Pydantic v2, FastAPI, async/await, threadpool, pools, cancellation |
-| `python-testing.md` | `philosophy`, `structure`, `config`, `fixtures`, `parametrize`, `integration`, `unit`, `property`, `snapshot`, `async`, `test-data`, `ci` | Pytest, testcontainers, httpx, hypothesis, freezegun, polyfactory |
-
-## Why Not LLM Routing?
-
-The first version used a Haiku agent as a semantic router — read the task, decide which sections to load. It was tested on 6 tasks across all stacks.
-
-**Result: 1 correct out of 6.**
-
-Failures:
-- Hallucinated section names that don't exist (`java-patterns#controllers`, `react#hooks`)
-- Ignored the Python and React section catalogs entirely
-- Returned code implementations instead of routing JSON
-- Mixed up section names between different ref files
-
-The Haiku agent was replaced with deterministic keyword matching. Same test: **8 out of 8 correct**, zero cost, <100ms per call.
-
-| Approach | Correct | Cost per call | Latency |
-|----------|---------|---------------|---------|
-| Haiku LLM router | 1/6 (17%) | $0.0002 | ~800ms |
-| Keyword matching | 8/8 (100%) | $0 | <100ms |
+The previous router matched ~300 keywords in the task text, with priorities, stack disambiguation and companion rules. It failed in both directions: `service` in a pytest task pulled Java sections, and a task phrased without the magic words got nothing. Tags move the decision to the one agent that has read the whole change, keep the router to ~100 lines, and make overriding a standard a matter of adding a section with the same key in a higher layer.
 
 ## Research
 
@@ -164,13 +82,17 @@ The Haiku agent was replaced with deterministic keyword matching. Same test: **8
 | [Context Rot](https://research.trychroma.com/context-rot) (Chroma, 2025) | Accuracy drops 75% → 55% as context grows. Justifies loading ~5k tokens instead of ~40k. |
 | [Maximum Effective Context Window](https://arxiv.org/abs/2509.21361) (Paulsen, 2025) | Effective window across 11 LLMs: 100–2,500 tokens for complex tasks. Our ~5k loaded tokens are near the practical ceiling. |
 | [SWE-Pruner](https://arxiv.org/abs/2601.16746) (Yang et al., 2026) | Section-level granularity preserves code structure; token-level pruning breaks syntax. 23–38% token reduction, <1% performance drop. |
-| [Routing Survey](https://arxiv.org/abs/2502.00409) (Varangot-Reille et al., 2025) | Classifies deterministic keyword matching as the simplest and most reliable routing category. |
+| [Routing Survey](https://arxiv.org/abs/2502.00409) (Varangot-Reille et al., 2025) | Classifies deterministic rule-based routing as the simplest and most reliable category. |
 | [RCR-Router](https://arxiv.org/abs/2508.04903) (2025) | Role-aware context routing in multi-agent systems — builder and validator receive different context subsets. Matches our builder/validator split. |
 | [Cursor Rules Study](https://arxiv.org/abs/2512.18925) (Jiang et al., 2025) | 401 repos analyzed: different languages need different rule types, 28.7% of monolithic rules are duplicates. Validates per-stack routing. |
 
 ## Key Files
 
-- `.claude/hooks/context_router.py` — keyword-based routing engine
-- `.claude/hooks/section_loader.py` — section extractor (`<!-- section:name -->` markers)
-- `.claude/hooks/validators/validate_plan.py` — plan validator with Check 7 (Stack field enforcement)
-- `.claude/refs/*.md` — reference files with marked sections
+| File | Purpose |
+|---|---|
+| `.claude/hooks/context_router.py` | tags + layers -> section ids, `--vocab` |
+| `.claude/hooks/section_loader.py` | section ids -> markdown |
+| `.claude/refs/*.md` | base standards (Java, Python, React) |
+| `.claude/refs/project/<id>/` | project layer with `project.json` |
+| `.claude/knowledge/*.md` | repo layer |
+| `tests/test_context_router.py` | self-check: stack filter, all-tags selection, unknown tag, layer override, loader |
