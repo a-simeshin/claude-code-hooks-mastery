@@ -39,6 +39,16 @@
     ],
     "PostToolUse": [
       {
+        "matcher": "Agent|Task",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv run --script $CLAUDE_PROJECT_DIR/.claude/hooks/change_scope.py",
+            "timeout": 900
+          }
+        ]
+      },
+      {
         "matcher": "",
         "hooks": [
           {

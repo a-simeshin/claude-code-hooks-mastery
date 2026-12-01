@@ -32,6 +32,23 @@ openspec show $ARGUMENTS --json
 
 Read `proposal.md`, the spec deltas, `design.md` and `delta.html` if present, and `tasks.md`. Every task has `Files` (what it may touch) and `Tests` (which scenarios it proves). This is the whole contract: you do not add scope.
 
+### 1a. Route by size
+
+The class comes from the facts of the change, not from your judgement:
+
+```bash
+uv run --script .claude/hooks/change_scope.py size $ARGUMENTS
+```
+
+| Class | Route |
+|---|---|
+| Research | nothing to build: report and stop |
+| XS, S | one builder for all tasks, in order |
+| M | one builder per task (step 3) |
+| L | `plan-reviewer` on the change first (prompt: the change path); FAIL means stop with `DIVERGENCE`; then one builder per task |
+
+Start with the computed class. Raise it only on an `ESCALATE` signal (step 4); never lower it.
+
 ### 2. Tag each task and route knowledge
 
 See which tags exist for this repo (they depend on its manifests and project layers):
@@ -51,7 +68,7 @@ The loaded sections go into **that builder's prompt**, not into your own working
 
 ### 3. Dispatch builders
 
-One `builder` per task, in `tasks.md` order. Tasks whose `Files` do not overlap may run in parallel (`run_in_background: true`). The builder prompt must contain the change path, otherwise the gate denies the spawn:
+One `builder` per task (one for all tasks in XS and S), in `tasks.md` order, **in the foreground, one at a time**: the check in step 4 runs when the builder returns and reads the whole working tree, so a background or parallel builder would be checked before its work or mixed with another. The builder prompt must contain the change path, otherwise the gate denies the spawn:
 
 ```
 Agent({
@@ -69,15 +86,13 @@ When done, tick `- [x] <id>` in tasks.md and reply with: changed files, the test
 
 ### 4. Check the artifact after every builder
 
-The builder's reply is its claim, not the work. After each one returns:
+The builder's reply is its claim, not the work. When a builder returns, the `change_scope.py` hook appends a `[change_scope]` report to the result: the files changed in the working tree (`git status`, untracked included), the build result (compiled once, here, not after each edit), files outside the change's `Files`, the size with the diff, and the escalation line. Act on it:
 
-```bash
-git status --porcelain
-```
-
-- Nothing changed for that task: send it back with `SendMessage` naming what is missing.
-- Files changed that are not in the task's `Files`: send it back to revert them, unless the change is impossible without them (then go to step 6).
-- The tests named in `Tests` did not run or are red: send it back with the output.
+- **produced nothing**: send the builder back with `SendMessage`, naming what is missing.
+- **build: FAILED**: send the compiler output back to the same builder.
+- **outside Files**: send it back to revert them, unless the task is impossible without them (step 6).
+- **ESCALATE**: `class rose to L` and no review yet: run `plan-reviewer` on the remaining tasks before the next builder; `build failed twice` or `files outside Files`: stop with `DIVERGENCE`, the change needs the analyst.
+- The tests named in `Tests` did not run or are red in the builder's report: send it back with the output.
 
 ### 5. Final verification
 
@@ -91,6 +106,7 @@ If the work shows the change itself is wrong (a needed file is missing from ever
 
 ```
 Change: openspec/changes/<name>/
+Class: <computed> (escalated to <class>, why | not escalated)
 Tasks: <done>/<total> (tags per task: <id: tags>)
 Changed files: <list>
 Tests: <command> -> <passed>/<total>

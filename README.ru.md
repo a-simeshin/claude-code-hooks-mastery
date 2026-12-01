@@ -94,7 +94,7 @@ Flow этого форка **полностью покрывает** четыр�
 |------------------|----------------|---------|
 | **§1 Think Before Coding** — допущения, неоднозначности, tradeoffs | `plan_w_team` Interview Round 1 + Round 2 (`AskUserQuestion`); plan-reviewer критерии #1 Problem Alignment, #3 Questions Gap | Сильно — формализованный гейт |
 | **§2 Simplicity First** — минимум кода, без спекулятивных абстракций | plan-reviewer критерий #5 Overengineering — явный FAIL | Сильно — гейт |
-| **§3 Surgical Changes** — трогать только нужное, без скоупкрипа | plan-reviewer критерий #9 Surgical Scope (до сборки); `check_diff_scope.py` (после сборки, сравнивает git diff с Relevant Files плана) | Сильно — гейт + пост-проверка |
+| **§3 Surgical Changes** — трогать только нужное, без скоупкрипа | `Files` у каждой задачи в одобренном change; `change_scope.py` после каждого builder сверяет с ними рабочее дерево (включая untracked) и поднимает класс по сигналам | Сильно — гейт + пост-проверка |
 | **§3 Match existing style** | Refs по тегам задачи через `context_router.py`, слои project и repo переопределяют base + Context7 для актуальных API | Сильно |
 | **§4 Goal-Driven Execution** — верифицируемые критерии успеха | `validate_plan.py` требует `## Acceptance Criteria`; `validator_dispatcher.py` запускает ruff/ty/eslint/tsc/spotless на каждом Write/Edit | Сильно — автоэнфорс |
 

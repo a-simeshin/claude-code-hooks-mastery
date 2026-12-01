@@ -83,12 +83,22 @@ Follow the template OpenSpec prints for each artifact, plus these additions:
 
 ### 5. Visual delta
 
+The depth follows the class of the change, computed from the `Files` you just wrote:
+
+```bash
+uv run --script .claude/hooks/change_scope.py size <kebab-name>
+```
+
+- **XS**: three-line before/after in the proposal, no diagrams.
+- **S**: one diagram of what changes (algorithm or states).
+- **M, L**: every changed kind of diagram below.
+
 Show what changes, before and after, only for the affected part:
 
 - **Code**: class and object-relation diagram, state diagram, algorithm (flow) diagram, each as *before* and *after*.
 - **UI**: two schematic screens, current and proposed.
 
-If the `diagram-design` skill is available, use it and write `openspec/changes/<name>/delta.html` (self-contained HTML with inline SVG). Otherwise put Mermaid diagrams under `## Visual delta` in `design.md`. Skip the diagrams that do not change; a one-line bug gets a three-line before/after in the proposal instead of diagrams.
+If the `diagram-design` skill is available, use it and write `openspec/changes/<name>/delta.html` (self-contained HTML with inline SVG). Otherwise put Mermaid diagrams under `## Visual delta` in `design.md`. Skip the diagrams that do not change.
 
 ### 6. Hand off
 
@@ -104,7 +114,7 @@ Then stop and give the user:
 Change ready for review: openspec/changes/<name>/
 - Proposal: <one line>
 - Requirements: <n> (scenarios: <n>)
-- Tasks: <n>
+- Tasks: <n>, class <XS|S|M|L> (<why>)
 - Visual delta: openspec/changes/<name>/delta.html (or design.md#visual-delta)
 - Open questions / assumptions / UNVERIFIED: <list or "none">
 

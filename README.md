@@ -94,7 +94,7 @@ Compatible with any project that drops its own `CLAUDE.md` in the root: the `bui
 |-------------------|-------------|----------|
 | **§1 Think Before Coding** — assumptions, ambiguity, tradeoffs | `plan_w_team` Interview Round 1 + Round 2 (`AskUserQuestion`); plan-reviewer criteria #1 Problem Alignment, #3 Questions Gap | Strong — formalized gate |
 | **§2 Simplicity First** — minimum code, no speculative abstractions | plan-reviewer criterion #5 Overengineering — explicit FAIL | Strong — gate |
-| **§3 Surgical Changes** — touch only what's needed, no scope creep | plan-reviewer criterion #9 Surgical Scope (pre-build); `check_diff_scope.py` (post-build, compares git diff vs plan's Relevant Files) | Strong — gate + post-check |
+| **§3 Surgical Changes** — touch only what's needed, no scope creep | `Files` per task in the approved change; `change_scope.py` after every builder compares the working tree (untracked included) with them and escalates by size | Strong — gate + post-check |
 | **§3 Match existing style** | Refs chosen by task tags via `context_router.py`, project and repo layers override the base + Context7 for live API docs | Strong |
 | **§4 Goal-Driven Execution** — verifiable success criteria | `validate_plan.py` requires `## Acceptance Criteria`; `validator_dispatcher.py` runs ruff/ty/eslint/tsc/spotless on every Write/Edit | Strong — auto-enforced |
 

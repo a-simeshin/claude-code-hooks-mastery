@@ -17,6 +17,7 @@ import json
 import sys
 from pathlib import Path
 
+sys.dont_write_bytecode = True  # importing a sibling hook must not litter the user's repo
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from context_router import CLAUDE_DIR, parse  # noqa: E402
 
