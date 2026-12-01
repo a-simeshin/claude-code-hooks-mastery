@@ -49,7 +49,7 @@ After each builder, once: Maven compile if `.java` changed, TSC if `.ts`/`.tsx` 
 - `.claude/hooks/validators/spotless_validator.py` — Java formatting (Palantir)
 - `.claude/hooks/validators/maven_compile_validator.py` — Java compilation
 - `.claude/hooks/validators/pmd_validator.py` — Java static analysis
-- `.claude/hooks/validators/jacoco_validator.py` — Java code coverage
+- `.claude/hooks/validators/jacoco_validator.py`: Java code coverage (not wired: the validator agent runs `mvn jacoco:check` itself)
 - `.claude/hooks/validators/eslint_validator.py` — JS/TS linting
 - `.claude/hooks/validators/tsc_validator.py` — TypeScript type checking
 - `.claude/hooks/validators/prettier_validator.py` — JS/CSS formatting

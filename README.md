@@ -11,12 +11,12 @@ Make Claude Code agent work **independently and consistently** — you describe 
 
 ### Principles
 
-1. **Automate every action** — if an action exists, it's automated via LLM (planning, review, validation, knowledge recording)
-2. **Control via deterministic scripts** — all actions are governed by hard scripts, not LLM discretion (validators, routers, dispatchers)
-3. **Never delete files** — destructive operations are prohibited; hooks enforce this at the system level
-4. **Document into project memory** — decisions and outcomes are recorded into long-term project-level memory (Serena, OpenSpec)
-5. **Strict format validation** — plan structure and documentation format are verified by structural validators before execution
-6. **Stack-aware coding standards** — code and test conventions are loaded into agents dynamically by scripts based on the detected technology stack
+1. **Automate everything except the decision**: research, planning, building, review and validation run by agents; what gets built is approved by a human (`/approve`), and nothing is built without it
+2. **Control via deterministic scripts**: approval, routing, size class, scope and build checks are hard scripts, not LLM discretion
+3. **Never delete files**: destructive operations are prohibited; hooks enforce this at the system level
+4. **Document into project memory**: decisions and outcomes are recorded into long-term project-level memory (OpenSpec specs, Serena)
+5. **Strict format validation**: an OpenSpec change passes `validate --strict`, every task names its `Files` and `Tests`, every scenario is tested, before it can be approved
+6. **Tagged coding standards**: the orchestrator tags each task and gets only the matching sections; project and repo layers override the base
 
 ## Quick Start
 
@@ -96,7 +96,7 @@ Compatible with any project that drops its own `CLAUDE.md` in the root: the `bui
 | **§2 Simplicity First** — minimum code, no speculative abstractions | plan-reviewer criterion #5 Overengineering — explicit FAIL | Strong — gate |
 | **§3 Surgical Changes** — touch only what's needed, no scope creep | `Files` per task in the approved change; `change_scope.py` after every builder compares the working tree (untracked included) with them and escalates by size | Strong — gate + post-check |
 | **§3 Match existing style** | Refs chosen by task tags via `context_router.py`, project and repo layers override the base + Context7 for live API docs | Strong |
-| **§4 Goal-Driven Execution** — verifiable success criteria | `validate_plan.py` requires `## Acceptance Criteria`; `validator_dispatcher.py` runs ruff/ty/eslint/tsc/spotless on every Write/Edit | Strong — auto-enforced |
+| **§4 Goal-Driven Execution** — verifiable success criteria | spec scenarios are the acceptance criteria and `change_gate.py` refuses approval while any scenario has no test; linters on every edit, the build once after each builder | Strong — auto-enforced |
 
 ## MCP Integrations
 
