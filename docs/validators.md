@@ -9,17 +9,6 @@ Automated code quality checks in two tiers:
 
 A single `validator_dispatcher.py` replaces 7+ separate hook entries in `settings.json`. It reads the file extension from stdin JSON and runs only the validators relevant to that file type (~57% fewer subprocess invocations).
 
-```mermaid
-flowchart LR
-    A["Builder: Write/Edit"] --> B["validator_dispatcher.py"]
-    B --> C{file extension?}
-    C -->|.java| D["Spotless + PMD"]
-    C -->|.ts/.tsx| E["ESLint"]
-    C -->|.py| F["Ruff + Ty + Bandit"]
-    C -->|pom.xml| G["OSS Index"]
-    H["Builder returns"] --> I["change_scope.py"] --> J["Maven compile / TSC once,<br/>diff vs tasks.md Files both ways, size escalation"]
-```
-
 ## Validators by Extension
 
 | Extension | Validators | What they check |

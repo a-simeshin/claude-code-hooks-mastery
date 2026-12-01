@@ -39,29 +39,9 @@ curl -fsSL https://raw.githubusercontent.com/a-simeshin/claude-code-hooks-master
 
 ## Архитектура
 
-```mermaid
-flowchart TB
-    subgraph Analyst["/plan_w_team (analyst, interactive)"]
-        req["Request"] --> research["Research code<br/>+ Context7 by manifest version"]
-        research --> interview["Interview (AskUserQuestion)"]
-        interview --> change["openspec/changes/&lt;name&gt;/<br/>proposal, spec deltas, design,<br/>delta.html, tasks (Files, Tests)"]
-        change --> lint["change_gate.py lint<br/>validate --strict, Files/Tests,<br/>every scenario tested"]
-    end
+[![Поток с одобрением: аналитик, одобрение человеком, оркестратор с проверкой скриптом после каждого builder](docs/architecture.png)](docs/architecture.html)
 
-    lint --> approve["/approve &lt;name&gt; (human only)<br/>x-approved + content hash"]
-
-    subgraph Orchestrator["/smart_build &lt;name&gt; (no Write/Edit)"]
-        gate["change_gate.py check"] --> route["tags per task<br/>context_router.py + section_loader.py"]
-        route --> builder["builder per task<br/>(gate denies spawn without approval)"]
-        builder --> artifact["git status vs task Files"]
-        artifact -->|missing / out of scope| builder
-        artifact --> verify["tests + validator<br/>scenario → test"]
-        verify -->|change is wrong| back["DIVERGENCE → back to analyst"]
-    end
-
-    approve --> gate
-    verify --> archive["openspec archive &lt;name&gt;"]
-```
+Нарисовано [diagram-design](https://github.com/cathrynlavery/diagram-design); исходник: [docs/architecture.html](docs/architecture.html).
 
 Правка изменения после `/approve` делает апрув недействительным: гейт сравнивает хеш содержимого, поэтому человек заново апрувит то, что действительно уйдёт в работу.
 
@@ -74,6 +54,7 @@ flowchart TB
 | **Context Routing** | Маршрутизация по тегам со слоями base, project и repo: загружает только нужные задаче refs, без затрат на LLM | Оригинал загружает все refs в контекст | [docs/context-routing.md](docs/context-routing.md) |
 | **Аналитик и апрув** | `/plan_w_team` превращает запрос в изменение OpenSpec; апрув ставит только человек командой `/approve`, без него воркеры не запускаются | Нет в оригинале | [docs/plan-w-team.md](docs/plan-w-team.md) |
 | **Plan Review** | `plan-reviewer` (Opus) проверяет change класса L до запуска builder; меньшие классы его пропускают | Нет в оригинале | [docs/plan-w-team.md](docs/plan-w-team.md) |
+| **Визуальная дельта** | У каждого change класса S и выше есть `delta.html`: диаграммы кода, процессов и технологий «было/стало», нарисованные [diagram-design](https://github.com/cathrynlavery/diagram-design); без него `lint` не даёт одобрить change | Нет в оригинале | [docs/plan-w-team.md](docs/plan-w-team.md) |
 | **Context7** | Опциональный поиск актуальной документации для любой библиотеки через MCP | Нет в оригинале | [docs/context7.md](docs/context7.md) |
 | **Serena** | Опциональная семантическая навигация по коду через LSP — поиск символов, ссылок, иерархии типов | Нет в оригинале | [docs/serena.md](docs/serena.md) |
 | **Validators** | Умный диспетчер запускает подходящие валидаторы по расширению файла (Java/React/Python) | Отдельные хуки на каждый инструмент в оригинале | [docs/validators.md](docs/validators.md) |
@@ -109,6 +90,15 @@ Flow этого форка **полностью покрывает** четыр�
 
 Артефакт плана это изменение OpenSpec (`npm i -g @fission-ai/openspec`, проверено на 2.2). Если в проекте ещё нет `openspec/`, `/plan_w_team` выполняет `openspec init --tools none`. Апрув хранится ключом расширения `x-approved` в `.openspec.yaml` изменения: `openspec validate --strict` его принимает, `openspec archive` переносит вместе с изменением. После сборки `openspec archive <имя>` вливает дельты спецификаций в `openspec/specs/`.
 
+### [diagram-design](https://github.com/cathrynlavery/diagram-design) (обязательно для change класса S и выше)
+
+Аналитик рисует этим скиллом все диаграммы визуальной дельты, кроме UI (классы, состояния, алгоритм, архитектура, последовательность вызовов, поток данных, пайплайн, модель данных), «было» и «стало», в `openspec/changes/<name>/delta.html`. Запасного варианта на Mermaid нет: без скилла аналитик останавливается и просит его поставить.
+
+```
+/plugin marketplace add cathrynlavery/diagram-design
+/plugin install diagram-design@diagram-design
+```
+
 ### [claude-hud](https://github.com/jarrodwatts/claude-hud) (рекомендуется)
 
 Информативная статусная строка для Claude Code — контекстное окно, лимиты использования, отслеживание инструментов/агентов, todos, git-статус и многое другое. Установка через маркетплейс плагинов Claude Code:
@@ -125,7 +115,7 @@ Flow этого форка **полностью покрывает** четыр�
 
 | Команда | Описание |
 |---------|----------|
-| `/plan_w_team <запрос>` | Аналитик: исследование, Context7, интервью, изменение OpenSpec с визуальной дельтой и задачами |
+| `/plan_w_team <запрос>` | Аналитик: исследование, Context7, интервью, изменение OpenSpec с визуальной дельтой (diagram-design) и задачами |
 | `/approve <изменение>` | Апрув изменения, только человек (модель вызвать не может) |
 | `/smart_build <изменение>` | Оркестратор: исполняет апрувнутое изменение через воркеров, проверяет артефакт, отчитывается |
 

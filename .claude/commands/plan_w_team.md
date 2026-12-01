@@ -100,7 +100,7 @@ Show what changes, before and after, only for the affected part:
 - **Processes and technology**: architecture and components, sequence of calls between services, data flow, pipeline or deployment, data model.
 - **UI**: two schematic screens, current and proposed.
 
-Every diagram except the UI screens is drawn with the [`diagram-design`](https://github.com/cathrynlavery/diagram-design) skill, one diagram type per view, *before* and *after* side by side, all in `openspec/changes/<name>/delta.html`. No Mermaid, ASCII or hand-written SVG instead of it. The UI screens go into the same file as plain HTML. Skip the diagrams that do not change.
+Every diagram except the UI screens is drawn with the [`diagram-design`](https://github.com/cathrynlavery/diagram-design) skill, one diagram type per view, *before* and *after* side by side, all in `openspec/changes/<name>/delta.html`. No Mermaid, ASCII or hand-written SVG instead of it. The UI screens go into the same file as plain HTML. Skip the diagrams that do not change. A topology change is the skill's *Architecture delta* type. The file passes the skill's `scripts/self_check.py` and `scripts/verify_geometry.py` before hand-off.
 
 The skill is not installed: stop and tell the user to install it (`/plugin marketplace add cathrynlavery/diagram-design`, then `/plugin install diagram-design@diagram-design`). For S and above `change_gate.py lint` fails without `delta.html`.
 

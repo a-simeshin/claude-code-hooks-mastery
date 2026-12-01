@@ -39,29 +39,9 @@ curl -fsSL https://raw.githubusercontent.com/a-simeshin/claude-code-hooks-master
 
 ## Architecture
 
-```mermaid
-flowchart TB
-    subgraph Analyst["/plan_w_team (analyst, interactive)"]
-        req["Request"] --> research["Research code<br/>+ Context7 by manifest version"]
-        research --> interview["Interview (AskUserQuestion)"]
-        interview --> change["openspec/changes/&lt;name&gt;/<br/>proposal, spec deltas, design,<br/>delta.html, tasks (Files, Tests)"]
-        change --> lint["change_gate.py lint<br/>validate --strict, Files/Tests,<br/>every scenario tested"]
-    end
+[![Approval-gated agent flow: analyst, human approval, orchestrator with a script check after each builder](docs/architecture.png)](docs/architecture.html)
 
-    lint --> approve["/approve &lt;name&gt; (human only)<br/>x-approved + content hash"]
-
-    subgraph Orchestrator["/smart_build &lt;name&gt; (no Write/Edit)"]
-        gate["change_gate.py check"] --> route["tags per task<br/>context_router.py + section_loader.py"]
-        route --> builder["builder per task<br/>(gate denies spawn without approval)"]
-        builder --> artifact["git status vs task Files"]
-        artifact -->|missing / out of scope| builder
-        artifact --> verify["tests + validator<br/>scenario → test"]
-        verify -->|change is wrong| back["DIVERGENCE → back to analyst"]
-    end
-
-    approve --> gate
-    verify --> archive["openspec archive &lt;name&gt;"]
-```
+Drawn with [diagram-design](https://github.com/cathrynlavery/diagram-design); source: [docs/architecture.html](docs/architecture.html).
 
 Editing the change after `/approve` makes the approval stale: the gate compares a content hash, so the human re-approves what actually runs.
 
@@ -74,6 +54,7 @@ This fork extends [@disler](https://github.com/disler)'s original repository.
 | **Context Routing** | Tag-based section routing with base, project and repo layers: loads only the refs a task needs, zero LLM cost | Original loads all refs into context | [docs/context-routing.md](docs/context-routing.md) |
 | **Analyst + approval** | `/plan_w_team` grooms the request into an OpenSpec change; only a human can `/approve` it, and builders cannot start without that approval | Not in original | [docs/plan-w-team.md](docs/plan-w-team.md) |
 | **Plan Review** | `plan-reviewer` (Opus) reviews changes of class L before any builder starts; smaller changes skip it | Not in original | [docs/plan-w-team.md](docs/plan-w-team.md) |
+| **Visual delta** | Every change of class S and above ships `delta.html`: before/after diagrams of code, processes and technology drawn with [diagram-design](https://github.com/cathrynlavery/diagram-design); `lint` refuses approval without it | Not in original | [docs/plan-w-team.md](docs/plan-w-team.md) |
 | **Context7** | Optional live documentation lookup for any library via MCP | Not in original | [docs/context7.md](docs/context7.md) |
 | **Serena** | Optional semantic code navigation via LSP — symbol search, references, type hierarchy | Not in original | [docs/serena.md](docs/serena.md) |
 | **Validators** | Smart dispatcher runs matching validators per file extension (Java/React/Python) | Separate hooks per tool in original | [docs/validators.md](docs/validators.md) |
@@ -109,6 +90,15 @@ Semantic code intelligence via Language Server Protocol. When available, all age
 
 The plan artifact is an OpenSpec change (`npm i -g @fission-ai/openspec`, tested with 2.2). `/plan_w_team` runs `openspec init --tools none` if the project has no `openspec/` yet. Approval is stored as the extension key `x-approved` in the change's `.openspec.yaml`, which `openspec validate --strict` accepts and `openspec archive` carries along. After the build, `openspec archive <name>` merges the spec deltas into `openspec/specs/`.
 
+### [diagram-design](https://github.com/cathrynlavery/diagram-design) (required for changes of class S and above)
+
+The analyst draws every non-UI diagram of the visual delta with this skill (class, state, flow, architecture, call sequence, data flow, pipeline, data model), before and after, into `openspec/changes/<name>/delta.html`. No Mermaid fallback: without the skill the analyst stops and asks to install it.
+
+```
+/plugin marketplace add cathrynlavery/diagram-design
+/plugin install diagram-design@diagram-design
+```
+
 ### [claude-hud](https://github.com/jarrodwatts/claude-hud) (recommended)
 
 Rich status line for Claude Code — context window, usage rate limits, tool/agent tracking, todos, git status, and more. Install via Claude Code plugin marketplace:
@@ -125,7 +115,7 @@ Configure display with `/claude-hud:configure` — choose layout (compact/expand
 
 | Command | Description |
 |---------|-------------|
-| `/plan_w_team <request>` | Analyst: research, Context7, interview, OpenSpec change with visual delta and tasks |
+| `/plan_w_team <request>` | Analyst: research, Context7, interview, OpenSpec change with visual delta (diagram-design) and tasks |
 | `/approve <change>` | Human-only approval of a change (the model cannot invoke it) |
 | `/smart_build <change>` | Orchestrator: executes an approved change through builders, checks the artifact, reports |
 

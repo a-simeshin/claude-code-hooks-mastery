@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Approval-gated agent flow · Swimlane</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&family=Noto+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@400&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;   /* white-smoke */
+      --color-ink:     #2d3142;   /* jet-black */
+      --color-muted:   #4f5d75;   /* blue-slate */
+      --color-accent:  #bf4520;   /* burnt-tangerine */
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif', 'Noto Serif KR', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+
+    .frame { max-width: 1200px; width: 100%; }
+    /* The SVG holds its readable width (min-width == the viewBox width, so the
+       type ramp is never silently scaled down). This wrapper lets a narrow
+       screen scroll the diagram instead of the whole page. */
+    .diagram-container { width: 100%; overflow-x: auto; }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+
+    svg { width: 100%; min-width: 1200px; display: block; }
+    /* Paper has no scrollbar, so the local scroller would clip instead of
+       scroll. Let the diagram scale down to the sheet: smaller but whole
+       beats sharp but cut off. Must come after the svg rule above - a media
+       query adds no specificity, so a later plain rule would win. */
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Swimlane · claude-code-hooks-mastery</p>
+    <h1>Nothing is built before a human approves the change</h1>
+
+        <div class="diagram-container">
+      <svg viewBox="0 0 1200 460" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="architecture-title architecture-desc">
+        <title id="architecture-title">Approval-gated agent flow</title>
+        <desc id="architecture-desc">The analyst turns a request into a linted OpenSpec change, a human approves it, and the orchestrator runs one builder per task with a script check after each, sending work back on failure or divergence.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+
+          <!-- OPTIONAL: dot-pattern background. Uncomment the <pattern> and the second <rect> below if you want the dotted paper look. -->
+          <!--
+          <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+            <circle cx="1" cy="1" r="0.9" fill="rgba(45,49,66,0.10)"/>
+          </pattern>
+          -->
+        </defs>
+
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+        <!-- <rect width="100%" height="100%" fill="url(#dots)" opacity="0.55"/> -->
+
+        <line x1="40" y1="40" x2="1180" y2="40" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+<line x1="40" y1="176" x2="1180" y2="176" stroke="rgba(45,49,66,0.1)" stroke-width="1"/>
+<line x1="40" y1="256" x2="1180" y2="256" stroke="rgba(45,49,66,0.1)" stroke-width="1"/>
+<line x1="40" y1="376" x2="1180" y2="376" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+<line x1="160" y1="40" x2="160" y2="376" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+<text x="52" y="100" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" letter-spacing="0.18em">ANALYST</text>
+<text x="52" y="114" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace">/plan_w_team</text>
+<text x="52" y="220" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" letter-spacing="0.18em">HUMAN</text>
+<text x="52" y="292" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" letter-spacing="0.18em">ORCHESTRATOR</text>
+<text x="52" y="306" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace">/smart_build</text>
+<!-- arrows first -->
+<path d="M 340,104 H 372" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 548,104 H 580" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 644,128 V 192" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 644,240 V 272" fill="none" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+<path d="M 708,296 H 740" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 868,296 H 900" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 1028,296 H 1060" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 948,320 V 332 Q 948,340 940,340 H 828 Q 820,340 820,332 V 320" fill="none" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+<path d="M 992,272 V 68 Q 992,60 984,60 H 468 Q 460,60 460,68 V 80" fill="none" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+<rect x="652" y="250" width="88" height="12" rx="2" fill="#f5f5f5"/>
+<text x="696" y="259" fill="#bf4520" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">HASH CHECKED</text>
+<rect x="852" y="348" width="64" height="12" rx="2" fill="#f5f5f5"/>
+<text x="884" y="357" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">RETRY</text>
+<rect x="1000" y="204" width="80" height="12" rx="2" fill="#f5f5f5"/>
+<text x="1040" y="213" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">DIVERGENCE</text>
+<!-- steps -->
+<rect x="180" y="80" width="160" height="48" rx="6" fill="#f5f5f5"/>
+<rect x="180" y="80" width="160" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="260" y="102" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Groom the request</text>
+<text x="260" y="116" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">code · Context7 · interview</text>
+<rect x="372" y="80" width="176" height="48" rx="6" fill="#f5f5f5"/>
+<rect x="372" y="80" width="176" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="460" y="102" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">OpenSpec change</text>
+<text x="460" y="116" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">scenarios · Files · Tests · delta</text>
+<rect x="580" y="80" width="128" height="48" rx="6" fill="#f5f5f5"/>
+<rect x="580" y="80" width="128" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="644" y="102" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Lint</text>
+<text x="644" y="116" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">validate --strict</text>
+<rect x="580" y="192" width="128" height="48" rx="6" fill="#f5f5f5"/>
+<rect x="580" y="192" width="128" height="48" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<text x="644" y="214" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Approve</text>
+<text x="644" y="228" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">/approve · x-approved</text>
+<rect x="580" y="272" width="128" height="48" rx="6" fill="#f5f5f5"/>
+<rect x="580" y="272" width="128" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="644" y="294" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Gate and tags</text>
+<text x="644" y="308" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">size class · router</text>
+<rect x="740" y="272" width="128" height="48" rx="6" fill="#f5f5f5"/>
+<rect x="740" y="272" width="128" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="804" y="294" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Builder</text>
+<text x="804" y="308" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">one task, foreground</text>
+<rect x="900" y="272" width="128" height="48" rx="6" fill="#f5f5f5"/>
+<rect x="900" y="272" width="128" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="964" y="294" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Artifact check</text>
+<text x="964" y="308" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">build · Files both ways</text>
+<rect x="1060" y="272" width="112" height="48" rx="6" fill="#f5f5f5"/>
+<rect x="1060" y="272" width="112" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="1116" y="294" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Validate</text>
+<text x="1116" y="308" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">scenario → test</text>
+<line x1="40" y1="396" x2="1180" y2="396" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<text x="40" y="416" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.18em">LEGEND</text>
+<rect x="40" y="428" width="16" height="12" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="64" y="437" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Agent step, checked by a script</text>
+<rect x="260" y="428" width="16" height="12" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<text x="284" y="437" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Human decision</text>
+<line x1="400" y1="434" x2="428" y2="434" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<text x="436" y="437" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Next step</text>
+<line x1="520" y1="434" x2="548" y2="434" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+<text x="556" y="437" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Sent back</text>
+<line x1="640" y1="434" x2="668" y2="434" stroke="#bf4520" stroke-width="1.2" marker-end="url(#arrow-accent)"/>
+<text x="676" y="437" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Passes only an approved, unchanged change</text>
+
+      </svg>
+    </div>
+  </div>
+</body>
+</html>
