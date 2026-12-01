@@ -85,6 +85,10 @@ def main() -> None:
                                          "#### Scenario: empty\n- **WHEN** c\n- **THEN** d\n")
     r = run(proj, "approve", "add-x")
     assert r.returncode == 1 and 'scenario "empty"' in r.stdout, "untested scenario must block approval"
+    main_edit = lambda d: run(proj, "main-edit", stdin=d).stdout
+    assert "deny" in main_edit({"tool_name": "Edit", "tool_input": {"file_path": "x"}}), "orchestrator cannot edit"
+    assert main_edit({"tool_name": "Edit", "agent_id": "a1", "tool_input": {"file_path": "x"}}) == "", "builder can"
+    assert main_edit({"tool_name": "Bash", "tool_input": {"command": "ls"}}) == ""
     print("change_gate: ok")
 
 

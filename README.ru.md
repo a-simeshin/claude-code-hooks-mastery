@@ -32,8 +32,6 @@ curl -fsSL https://raw.githubusercontent.com/a-simeshin/claude-code-hooks-master
 # Неинтерактивная установка (для CI/автоматизации Claude Code)
 bash install.sh --force
 
-# Пользовательские параметры через переменные окружения
-TTS_ENABLED=y bash install.sh --force
 
 # Удаление
 curl -fsSL https://raw.githubusercontent.com/a-simeshin/claude-code-hooks-mastery/main/uninstall.sh | bash

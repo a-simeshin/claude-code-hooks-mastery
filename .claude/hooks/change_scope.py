@@ -156,7 +156,9 @@ def hook() -> int:
     if data.get("tool_name") not in ("Agent", "Task") or args.get("subagent_type") != "builder":
         return 0
     names = sorted(set(CHANGE_REF.findall(args.get("prompt") or "")))
-    if args.get("run_in_background"):  # the hook fires at launch, before any work: a report now would lie
+    response = data.get("tool_response")
+    launched = isinstance(response, dict) and response.get("status") == "async_launched"
+    if launched or args.get("run_in_background"):  # returned before the work is done: a report now would lie
         text = "\n".join(f"[change_scope] {n}: the builder runs in background, nothing is checked yet. Builders run "
                          f"in the foreground; when this one finishes run "
                          f"`uv run --script .claude/hooks/change_scope.py report {n}`." for n in names)

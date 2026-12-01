@@ -77,27 +77,11 @@ if [ -t 0 ] && [ -e /dev/tty ]; then
     INTERACTIVE=true
 else
     INTERACTIVE=false
-    echo -e "${YELLOW}Non-interactive mode: using defaults (status=1, tts=off, agentic=off)${NC}"
+    echo -e "${YELLOW}Non-interactive mode: using defaults (agentic=off)${NC}"
 fi
 
 # ─────────────────────────────────────────────────────────────
-# 1. TTS Notifications
-# ─────────────────────────────────────────────────────────────
-echo ""
-if [ "$INTERACTIVE" = true ]; then
-    read -p "Enable TTS notifications? (requires ElevenLabs/OpenAI) [y/N]: " -n 1 -r TTS_CHOICE </dev/tty
-    echo
-else
-    TTS_CHOICE="${TTS_ENABLED:-n}"
-fi
-if [[ $TTS_CHOICE =~ ^[Yy]$ ]]; then
-    TTS_ENABLED=true
-else
-    TTS_ENABLED=false
-fi
-
-# ─────────────────────────────────────────────────────────────
-# 2. Agentic Mode
+# Agentic Mode
 # ─────────────────────────────────────────────────────────────
 echo ""
 echo -e "${YELLOW}Agentic mode runs without permission prompts.${NC}"
@@ -112,14 +96,6 @@ fi
 # Apply configuration
 # ─────────────────────────────────────────────────────────────
 echo ""
-# TTS: settings.json ships with it off; turning it on adds --notify to the announcing hooks
-if [ "$TTS_ENABLED" = true ]; then
-    sed -i.bak -E 's#(hooks/(stop|subagent_stop|notification)\.py)#\1 --notify#' "$SETTINGS_FILE" && rm -f "$SETTINGS_FILE.bak"
-    echo "  TTS: enabled (needs ELEVENLABS_API_KEY or OPENAI_API_KEY)"
-else
-    echo "  TTS: disabled"
-fi
-
 echo "  Validators: Java, React/TS, Python (all installed)"
 echo ""
 echo -e "${GREEN}Done!${NC}"

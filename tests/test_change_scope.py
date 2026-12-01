@@ -101,6 +101,9 @@ def main() -> None:
     bg = json.loads(run(proj, stdin={"tool_name": "Agent", "tool_input": {
         "subagent_type": "builder", "run_in_background": True, "prompt": "openspec/changes/c/"}}))
     assert "nothing is checked yet" in bg["hookSpecificOutput"]["additionalContext"], "background launch must not report"
+    moved = json.loads(run(proj, stdin={"tool_name": "Agent", "tool_input": {
+        "subagent_type": "builder", "prompt": "openspec/changes/c/"}, "tool_response": {"status": "async_launched"}}))
+    assert "nothing is checked yet" in moved["hookSpecificOutput"]["additionalContext"], "backgrounded mid-run"
     assert run(proj, "report", "c").startswith("[change_scope] c: changed"), "report on demand"
     print("change_scope: ok")
 

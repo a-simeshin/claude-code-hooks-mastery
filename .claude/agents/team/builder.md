@@ -4,13 +4,6 @@ description: Executes ONE task of an approved OpenSpec change. Gets its knowledg
 model: opus
 color: cyan
 tools: Write, Edit, Bash, Glob, Grep, Read, mcp__context7__resolve-library-id, mcp__context7__query-docs, mcp__serena__find_symbol, mcp__serena__get_symbols_overview, mcp__serena__find_referencing_symbols, mcp__serena__find_referencing_code_snippets, mcp__serena__search_for_pattern, mcp__serena__read_memory, mcp__serena__list_memories
-hooks:
-  PostToolUse:
-    - matcher: "Write|Edit"
-      hooks:
-        - type: command
-          command: >-
-            uv run --script $CLAUDE_PROJECT_DIR/.claude/hooks/validators/validator_dispatcher.py
 ---
 
 # Builder

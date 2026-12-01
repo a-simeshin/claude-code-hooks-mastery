@@ -32,8 +32,6 @@ Installs `.claude/` directory with refs, agents, hooks, and validators into the 
 # Non-interactive install (for CI/Claude Code automation)
 bash install.sh --force
 
-# Custom options via env vars
-TTS_ENABLED=y bash install.sh --force
 
 # Uninstall
 curl -fsSL https://raw.githubusercontent.com/a-simeshin/claude-code-hooks-mastery/main/uninstall.sh | bash

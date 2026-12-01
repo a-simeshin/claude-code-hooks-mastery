@@ -52,50 +52,6 @@ def prompt_llm(prompt_text):
         return None
 
 
-def generate_completion_message():
-    """
-    Generate a completion message using Ollama LLM.
-
-    Returns:
-        str: A natural language completion message, or None if error
-    """
-    engineer_name = os.getenv("ENGINEER_NAME", "").strip()
-
-    if engineer_name:
-        name_instruction = f"Sometimes (about 30% of the time) include the engineer's name '{engineer_name}' in a natural way."
-        examples = f"""Examples of the style: 
-- Standard: "Work complete!", "All done!", "Task finished!", "Ready for your next move!"
-- Personalized: "{engineer_name}, all set!", "Ready for you, {engineer_name}!", "Complete, {engineer_name}!", "{engineer_name}, we're done!" """
-    else:
-        name_instruction = ""
-        examples = """Examples of the style: "Work complete!", "All done!", "Task finished!", "Ready for your next move!" """
-
-    prompt = f"""Generate a short, friendly completion message for when an AI coding assistant finishes a task. 
-
-Requirements:
-- Keep it under 10 words
-- Make it positive and future focused
-- Use natural, conversational language
-- Focus on completion/readiness
-- Do NOT include quotes, formatting, or explanations
-- Return ONLY the completion message text
-{name_instruction}
-
-{examples}
-
-Generate ONE completion message:"""
-
-    response = prompt_llm(prompt)
-
-    # Clean up response - remove quotes and extra formatting
-    if response:
-        response = response.strip().strip('"').strip("'").strip()
-        # Take first line if multiple lines
-        response = response.split("\n")[0].strip()
-
-    return response
-
-
 def generate_agent_name():
     """
     Generate a one-word agent name using Ollama.
@@ -176,13 +132,7 @@ def main():
     import json
 
     if len(sys.argv) > 1:
-        if sys.argv[1] == "--completion":
-            message = generate_completion_message()
-            if message:
-                print(message)
-            else:
-                print("Error generating completion message")
-        elif sys.argv[1] == "--agent-name":
+        if sys.argv[1] == "--agent-name":
             # Generate agent name (no input needed)
             name = generate_agent_name()
             print(name)
@@ -195,7 +145,7 @@ def main():
                 print("Error calling Ollama API")
     else:
         print(
-            "Usage: ./ollama.py 'your prompt here' or ./ollama.py --completion or ./ollama.py --agent-name"
+            "Usage: ./ollama.py 'your prompt here' or ./ollama.py --agent-name"
         )
 
 

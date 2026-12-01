@@ -1,12 +1,19 @@
 ---
 description: Orchestrator. Executes an approved OpenSpec change through builder agents with routed knowledge; never edits code itself
 argument-hint: <change-name>
-allowed-tools: Agent, SendMessage, Read, Bash, Glob, Grep, TaskCreate, TaskUpdate, TaskList, TaskGet
+allowed-tools: Agent, Read, Bash, Glob, Grep, TaskCreate, TaskUpdate, TaskList, TaskGet
+disallowed-tools: SendMessage
+hooks:
+  PreToolUse:
+    - matcher: "Write|Edit|MultiEdit|NotebookEdit"
+      hooks:
+        - type: command
+          command: uv run --script $CLAUDE_PROJECT_DIR/.claude/hooks/change_gate.py main-edit
 ---
 
 # Smart Build: the orchestrator
 
-You execute one **approved** OpenSpec change. You do not write or edit code, tests or the change itself: builders do the work, you route knowledge to them, check what they actually produced and report. You have no Write/Edit tools on purpose.
+You execute one **approved** OpenSpec change. You do not write or edit code, tests or the change itself: builders do the work, you route knowledge to them, check what they actually produced and report. A hook of this command denies your own Write/Edit calls (builders keep theirs). `SendMessage` is removed: a resumed subagent runs in the background, past the approval gate and the after-builder check, so every retry is a new foreground builder.
 
 ## Gate
 
@@ -68,11 +75,12 @@ The loaded sections go into **that builder's prompt**, not into your own working
 
 ### 3. Dispatch builders
 
-One `builder` per task (one for all tasks in XS and S), in `tasks.md` order, **in the foreground, one at a time**: the check in step 4 runs when the builder returns and reads the whole working tree, so a background or parallel builder would be checked before its work or mixed with another. The builder prompt must contain the change path, otherwise the gate denies the spawn:
+One `builder` per task (one for all tasks in XS and S), in `tasks.md` order, **in the foreground, one at a time** (`run_in_background: false` is required: a call from the main session runs in the background when the field is omitted): the check in step 4 runs when the builder returns and reads the whole working tree, so a background or parallel builder would be checked before its work or mixed with another. The builder prompt must contain the change path, otherwise the gate denies the spawn:
 
 ```
 Agent({
   subagent_type: "builder",
+  run_in_background: false,
   description: "<task id> <short title>",
   prompt: "Change: openspec/changes/<name>/ (approved). Task <id>: <title>.
 Files: <Files line>
@@ -88,11 +96,12 @@ When done, tick `- [x] <id>` in tasks.md and reply with: changed files, the test
 
 The builder's reply is its claim, not the work. When a builder returns, the `change_scope.py` hook appends a `[change_scope]` report to the result: the files changed in the working tree (`git status`, untracked included), the build result (compiled once, here, not after each edit), files outside the change's `Files`, the size with the diff, and the escalation line. Act on it:
 
-- **produced nothing**: send the builder back with `SendMessage`, naming what is missing.
-- **build: FAILED**: send the compiler output back to the same builder.
-- **outside Files**: send it back to revert them, unless the task is impossible without them (step 6).
+- **produced nothing**: spawn a new builder for the same task, naming what is missing.
+- **build: FAILED**: spawn a new builder for the same task with the compiler output.
+- **outside Files**: spawn a new builder to revert them, unless the task is impossible without them (step 6).
+- **runs in background, nothing is checked yet**: the builder was moved to the background; when it finishes, run the `report` command the hook printed and act on it as below.
 - **ESCALATE**: `class rose to L` and no review yet: run `plan-reviewer` on the remaining tasks before the next builder; `build failed twice` or `files outside Files`: stop with `DIVERGENCE`, the change needs the analyst.
-- The tests named in `Tests` did not run or are red in the builder's report: send it back with the output.
+- The tests named in `Tests` did not run or are red in the builder's report: spawn a new builder with the output.
 
 ### 5. Final verification
 

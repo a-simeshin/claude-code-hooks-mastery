@@ -147,8 +147,6 @@ def main():
         parser = argparse.ArgumentParser()
         parser.add_argument('--load-context', action='store_true',
                           help='Load development context at session start')
-        parser.add_argument('--announce', action='store_true',
-                          help='Announce session start via TTS')
         args = parser.parse_args()
         
         # Read JSON input from stdin
@@ -175,28 +173,6 @@ def main():
                 print(json.dumps(output))
                 sys.exit(0)
         
-        # Announce session start if requested
-        if args.announce:
-            try:
-                # Try to use TTS to announce session start
-                script_dir = Path(__file__).parent
-                tts_script = script_dir / "utils" / "tts" / "pyttsx3_tts.py"
-                
-                if tts_script.exists():
-                    messages = {
-                        "startup": "Claude Code session started",
-                        "resume": "Resuming previous session",
-                        "clear": "Starting fresh session"
-                    }
-                    message = messages.get(source, "Session started")
-                    
-                    subprocess.run(
-                        ["uv", "run", str(tts_script), message],
-                        capture_output=True,
-                        timeout=5
-                    )
-            except Exception:
-                pass
         
         # Success
         sys.exit(0)

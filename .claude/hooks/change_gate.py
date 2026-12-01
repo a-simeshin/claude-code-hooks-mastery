@@ -19,6 +19,9 @@ Modes:
   change_gate.py lint [<name>]    Stop hook of the analyst: every unapproved
                                   change passes validate --strict, every task
                                   has Files and Tests, every scenario is tested
+  change_gate.py main-edit        PreToolUse hook of /smart_build: denies file edits
+                                  by the orchestrator itself (no agent_id), lets
+                                  its subagents edit
   change_gate.py                  PreToolUse hook (JSON on stdin)
 
 As a PreToolUse hook it denies:
@@ -164,7 +167,21 @@ def hook() -> int:
     return 0
 
 
+def main_edit() -> int:
+    """disallowed-tools on a command also strips the tools from its subagents, so the
+    orchestrator's no-edit rule is a hook: PreToolUse carries agent_id only inside a subagent."""
+    try:
+        data = json.load(sys.stdin)
+    except ValueError:
+        return 0
+    if data.get("tool_name") in EDIT_TOOLS and not data.get("agent_id"):
+        deny("The orchestrator does not edit files: a builder does. Spawn one for the task.")
+    return 0
+
+
 if __name__ == "__main__":
+    if sys.argv[1:] == ["main-edit"]:
+        sys.exit(main_edit())
     if len(sys.argv) == 3 and sys.argv[1] == "approve":
         sys.exit(approve(sys.argv[2]))
     if len(sys.argv) in (2, 3) and sys.argv[1] == "lint":
