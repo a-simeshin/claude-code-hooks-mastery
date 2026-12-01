@@ -56,9 +56,17 @@ trap "rm -rf $TMP_DIR" EXIT
 echo "Downloading from github.com/${REPO}..."
 curl -fsSL "https://github.com/${REPO}/archive/refs/heads/${BRANCH}.tar.gz" | tar -xz -C "$TMP_DIR"
 
-# Copy .claude folder (merge if exists)
+# Copy .claude folder (merge if exists). An existing settings.json is the user's: keep it,
+# put ours next to it for a manual merge.
+SRC="$TMP_DIR/claude-code-hooks-mastery-${BRANCH}/.claude"
 mkdir -p .claude
-cp -r "$TMP_DIR/claude-code-hooks-mastery-${BRANCH}/.claude/." .claude/
+SETTINGS_FILE=".claude/settings.json"
+if [ -f "$SETTINGS_FILE" ]; then
+    mv "$SRC/settings.json" "$SRC/settings.hooks-mastery.json"
+    SETTINGS_FILE=".claude/settings.hooks-mastery.json"
+    echo -e "${YELLOW}Kept your .claude/settings.json; ours is in ${SETTINGS_FILE}: merge its hooks and permissions by hand${NC}"
+fi
+cp -r "$SRC/." .claude/
 
 echo ""
 echo -e "${GREEN}Configuration${NC}"
@@ -104,15 +112,12 @@ fi
 # Apply configuration
 # ─────────────────────────────────────────────────────────────
 echo ""
-SETTINGS_FILE=".claude/settings.json"
-
-# TTS
-if [ "$TTS_ENABLED" = false ]; then
-    # Remove --notify flags
-    sed -i.bak 's/ --notify//g' "$SETTINGS_FILE" && rm -f "$SETTINGS_FILE.bak"
-    echo "  TTS: disabled"
+# TTS: settings.json ships with it off; turning it on adds --notify to the announcing hooks
+if [ "$TTS_ENABLED" = true ]; then
+    sed -i.bak -E 's#(hooks/(stop|subagent_stop|notification)\.py)#\1 --notify#' "$SETTINGS_FILE" && rm -f "$SETTINGS_FILE.bak"
+    echo "  TTS: enabled (needs ELEVENLABS_API_KEY or OPENAI_API_KEY)"
 else
-    echo "  TTS: enabled"
+    echo "  TTS: disabled"
 fi
 
 echo "  Validators: Java, React/TS, Python (all installed)"

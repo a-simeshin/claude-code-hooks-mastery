@@ -51,35 +51,39 @@ def is_dangerous_rm_command(command):
     
     return False
 
+# A path token named .env or .env.<suffix>; templates (.env.sample/.example/.template) are allowed.
+ENV_FILE = re.compile(r"(?:^|[\s/'\"=<>:(])\.env(?:\.(?!(?:sample|example|template)\b)[\w.-]+)?(?=$|[\s'\";|&)<>])")
+
+
 def is_env_file_access(tool_name, tool_input):
     """
     Check if any tool is trying to access .env files containing sensitive data.
+    ponytail: catches commands that name the file; an indirect path (variable, glob) passes.
+    The real boundary is permissions.deny / a sandbox.
     """
-    if tool_name in ['Read', 'Edit', 'MultiEdit', 'Write', 'Bash']:
-        # Check file paths for file-based tools
-        if tool_name in ['Read', 'Edit', 'MultiEdit', 'Write']:
-            file_path = tool_input.get('file_path', '')
-            if '.env' in file_path and not file_path.endswith('.env.sample'):
-                return True
-        
-        # Check bash commands for .env file access
-        elif tool_name == 'Bash':
-            command = tool_input.get('command', '')
-            # Pattern to detect .env file access (but allow .env.sample)
-            env_patterns = [
-                r'\b\.env\b(?!\.sample)',  # .env but not .env.sample
-                r'cat\s+.*\.env\b(?!\.sample)',  # cat .env
-                r'echo\s+.*>\s*\.env\b(?!\.sample)',  # echo > .env
-                r'touch\s+.*\.env\b(?!\.sample)',  # touch .env
-                r'cp\s+.*\.env\b(?!\.sample)',  # cp .env
-                r'mv\s+.*\.env\b(?!\.sample)',  # mv .env
-            ]
-            
-            for pattern in env_patterns:
-                if re.search(pattern, command):
-                    return True
-    
+    if tool_name in ['Read', 'Edit', 'MultiEdit', 'Write']:
+        return bool(ENV_FILE.search('/' + Path(tool_input.get('file_path', '')).name))
+    if tool_name == 'Bash':
+        return bool(ENV_FILE.search(tool_input.get('command', '')))
     return False
+
+
+if __name__ == '__main__' and sys.argv[1:] == ['--self-check']:
+    blocked = ['cat .env', 'source .env', 'head -5 .env', 'grep KEY .env.local', "python -c \"open('.env')\"",
+               'cp .env /tmp/x', 'echo A=1 > .env', 'less config/.env.production']
+    allowed = ['cp .env.example .env.sample', 'cat .env.template', "node -e 'console.log(process.env.HOME)'",
+               'ls src/environment.ts', 'cat app.env.ts', 'grep -r dotenv .']
+    for c in blocked:
+        assert is_env_file_access('Bash', {'command': c}), c
+    for c in allowed:
+        assert not is_env_file_access('Bash', {'command': c}), c
+    assert is_env_file_access('Read', {'file_path': '/repo/.env'})
+    assert is_env_file_access('Edit', {'file_path': '/repo/api/.env.local'})
+    assert not is_env_file_access('Read', {'file_path': '/repo/.env.example'})
+    assert not is_env_file_access('Read', {'file_path': '/repo/src/environment.ts'})
+    print('pre_tool_use env check: ok')
+    sys.exit(0)
+
 
 def main():
     try:

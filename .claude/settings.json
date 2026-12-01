@@ -14,7 +14,13 @@
       "Bash(chmod:*)",
       "Bash(touch:*)"
     ],
-    "deny": []
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.local)",
+      "Read(./.env.production)",
+      "Read(**/.env)",
+      "Read(./secrets/**)"
+    ]
   },
   "hooks": {
     "PreToolUse": [
@@ -96,7 +102,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "uv run --no-project $CLAUDE_PROJECT_DIR/.claude/hooks/user_prompt_submit.py --log-only --store-last-prompt --name-agent"
+            "command": "uv run --no-project $CLAUDE_PROJECT_DIR/.claude/hooks/user_prompt_submit.py --log-only --store-last-prompt"
           }
         ]
       }

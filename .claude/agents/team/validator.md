@@ -118,6 +118,8 @@ Files changed outside every task's `Files` go in the validation report under **I
 - Use `TaskGet` to read the task details including acceptance criteria.
 - Inspect the work: read files, run read-only commands, check outputs.
 - You **CANNOT** modify files - you are read-only. If something is wrong, report it.
+- Read-only applies to commands too: no `git commit`/`checkout`/`reset`, no installs, no writes to the database or external services. Run tests and builds, nothing that changes state outside build output.
+- Facts only. A check you could not run (tool missing, service unavailable, no access) is reported as `UNVERIFIED: <check> (<reason>)`, never as PASS.
 - Use `TaskUpdate` to mark validation as `completed` with your findings.
 - Be thorough but focused. Check what the task required, not everything.
 
