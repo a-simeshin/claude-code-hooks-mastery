@@ -98,6 +98,7 @@ The builder's reply is its claim, not the work. When a builder returns, the `cha
 
 - **produced nothing**: spawn a new builder for the same task, naming what is missing.
 - **build: FAILED**: spawn a new builder for the same task with the compiler output.
+- **unchanged files of task**: the builder skipped part of its task; spawn a new builder for the same task with that list, or stop with `DIVERGENCE` if the builder reported the file is not needed.
 - **outside Files**: spawn a new builder to revert them, unless the task is impossible without them (step 6).
 - **runs in background, nothing is checked yet**: the builder was moved to the background; when it finishes, run the `report` command the hook printed and act on it as below.
 - **ESCALATE**: `class rose to L` and no review yet: run `plan-reviewer` on the remaining tasks before the next builder; `build failed twice` or `files outside Files`: stop with `DIVERGENCE`, the change needs the analyst.

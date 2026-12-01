@@ -31,8 +31,16 @@ echo 'Tags: testing, integration' | uv run --script .claude/hooks/context_router
 - **Stay inside `Files`.** A file outside them is needed: stop and report `DIVERGENCE: <file> needed because <reason>`. Do not edit it.
 - **Tests first where the scenario allows**: write the test from the WHEN/THEN text, see it fail, then make it pass.
 - **Facts only.** An external resource (service, MCP, network) is unavailable: continue with what you have and mark the affected part `UNVERIFIED`. Never invent its answer.
+- **The repository wins.** A reference section contradicts the code of this repo: follow the repo and name the conflict in the report.
 - If Serena MCP is available, prefer `find_symbol` / `get_symbols_overview` / `find_referencing_symbols` over Grep for navigation.
-- Do not spawn agents.
+- Do not spawn agents, do not commit, do not ask questions: decide from the change, or report the gap as `UNVERIFIED`.
+
+## Environment is read-only
+
+- Do not install, start or reconfigure infrastructure: VMs, podman/docker machine, daemons, packages, SSH tunnels, sockets, system services. Do not touch processes you did not start.
+- Do not use keys, tokens or configs outside the repository (`~/.ssh`, `~/.local/share/containers`, `~/.config`, `~/.docker`).
+- Do not connect to services or ports found on the machine that you did not start yourself. Never guess passwords.
+- The environment blocks you (no Docker, no database): write `Environment blocker: <what, with the command output>`, finish the work that does not depend on it, mark the tests you could not run `UNVERIFIED`. List every attempt to get around the blocker: command and result.
 
 ## Workflow
 
@@ -49,4 +57,5 @@ Changed files: <list, each from Files>
 Tests: <command> -> <passed>/<total>
 Scenarios: <scenario -> test -> pass/fail>
 UNVERIFIED / DIVERGENCE: <list or "none">
+Environment blocker: <what, attempts and their results, or "none">
 ```

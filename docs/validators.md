@@ -17,7 +17,7 @@ flowchart LR
     C -->|.ts/.tsx| E["ESLint"]
     C -->|.py| F["Ruff + Ty + Bandit"]
     C -->|pom.xml| G["OSS Index"]
-    H["Builder returns"] --> I["change_scope.py"] --> J["Maven compile / TSC once,<br/>diff vs tasks.md Files, size escalation"]
+    H["Builder returns"] --> I["change_scope.py"] --> J["Maven compile / TSC once,<br/>diff vs tasks.md Files both ways, size escalation"]
 ```
 
 ## Validators by Extension
@@ -32,7 +32,7 @@ flowchart LR
 | `.py` | Ruff, Ty, Bandit | Lint + format, type checking, security analysis |
 | `pom.xml` | OSS Index | Dependency vulnerability scan |
 
-After each builder, once: Maven compile if `.java` changed, TSC if `.ts`/`.tsx` changed (`change_scope.py`). A failure goes to the orchestrator with the compiler output; two failures in a row are an escalation signal.
+After each builder, once: Maven `compile test-compile` at the reactor root if `.java` or `pom.xml` changed, TSC if `.ts`/`.tsx` changed (`change_scope.py`). A failure goes to the orchestrator with the compiler output; two failures in a row are an escalation signal.
 
 ## How It Works
 
@@ -47,7 +47,7 @@ After each builder, once: Maven compile if `.java` changed, TSC if `.ts`/`.tsx` 
 
 - `.claude/hooks/validators/validator_dispatcher.py` — smart dispatcher
 - `.claude/hooks/validators/spotless_validator.py` — Java formatting (Palantir)
-- `.claude/hooks/validators/maven_compile_validator.py` — Java compilation
+- `.claude/hooks/validators/maven_compile_validator.py`: `mvn -q -B compile test-compile` at the reactor root, once per builder (from `change_scope.py`)
 - `.claude/hooks/validators/pmd_validator.py` — Java static analysis
 - `.claude/hooks/validators/eslint_validator.py` — JS/TS linting
 - `.claude/hooks/validators/tsc_validator.py` — TypeScript type checking

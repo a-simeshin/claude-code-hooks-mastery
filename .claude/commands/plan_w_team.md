@@ -27,6 +27,7 @@ If `USER_PROMPT` is empty, ask the user for it and stop.
 - **Read-only on the product.** You may write only inside `openspec/changes/<name>/`. No edits to source, tests, configs.
 - **Facts only from what you read**: code, command output, documentation. Anything you could not verify is marked `UNVERIFIED` in the proposal, with the reason (resource unavailable, no access, not in the repo). An unavailable resource is not a reason to stop.
 - **Approval is not yours.** You do not edit `.openspec.yaml` and do not run `/approve` (hooks deny both). You finish by handing the change to the human.
+- **Environment is read-only.** Do not install, start or reconfigure infrastructure (VMs, podman/docker machine, daemons, packages, tunnels), do not use keys or configs outside the repo (`~/.ssh`, `~/.config`, `~/.docker`), do not connect to services you find on the machine, never guess passwords. Missing infrastructure is an `UNVERIFIED` line, not a task for you.
 - **A question about the code is not a change.** If the user asks how something works and nothing should change, answer with a report citing `file:line` and stop. No change folder.
 
 ## Workflow
@@ -120,7 +121,8 @@ Change ready for review: openspec/changes/<name>/
 
 Review the delta, ask questions, then approve with:
 /approve <name>
-After approval: /smart_build <name>
+After approval, in a new session or after /clear (the orchestrator starts with a clean context):
+/smart_build <name>
 ```
 
 If the user asks questions, answer them and update the change; every edit after an approval makes that approval stale and the user re-runs `/approve`.

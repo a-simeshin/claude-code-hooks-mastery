@@ -46,6 +46,7 @@ def main() -> None:
     (proj / "svc-a/pom.xml").write_text("<project/>")
     (proj / "svc-b").mkdir()
     (proj / "svc-b/pom.xml").write_text("<project/>")
+    (proj / "pom.xml").write_text("<project/>")  # reactor root above svc-a and svc-b
     subprocess.run(["git", "add", "-A"], cwd=proj, check=True)
     subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "init"], cwd=proj, check=True)
 
@@ -79,17 +80,27 @@ def main() -> None:
     (proj / "svc-a/db/migration").mkdir(parents=True)
     (proj / "svc-a/db/migration/V2__x.sql").write_text("")
     assert "class rose to L" in after_builder(proj), "touching a migration escalates"
+    (proj / "svc-a/db/migration/V2__x.sql").unlink()
+
+    tasks(proj, "svc-a/A.py", "svc-a/B.py")
+    ctx = after_builder(proj)  # prompt names Task 1.1: only its files must change
+    assert "unchanged files" not in ctx and "escalate: no" in ctx, ctx
+    ctx = run(proj, "report", "c")  # no task: one builder did the whole change
+    assert "unchanged files of task (all): svc-a/B.py" in ctx and "left 1 of its files unchanged" in ctx, ctx
+    assert "unchanged files of task 1.2: svc-a/B.py" in run(proj, "report", "c", "1.2"), "task files checked both ways"
 
     bin_dir = Path(tempfile.mkdtemp()) / "fake-bin"
     bin_dir.mkdir()
-    (bin_dir / "mvn").write_text("#!/bin/sh\necho 'A.java:[1] cannot find symbol'; exit 1\n")
+    (bin_dir / "mvn").write_text(f"#!/bin/sh\npwd > {bin_dir}/cwd; echo \"$@\" > {bin_dir}/args\n"
+                                 "echo 'A.java:[1] cannot find symbol'; exit 1\n")
     (bin_dir / "mvn").chmod(0o755)
     os.environ["PATH"] = f"{bin_dir}{os.pathsep}{os.environ['PATH']}"
-    (proj / "svc-a/db/migration/V2__x.sql").unlink()
     tasks(proj, "svc-a/A.py, svc-a/A.java")
     (proj / "svc-a/A.java").write_text("class A {}")
     ctx = after_builder(proj)
     assert "build: FAILED (1 in a row)" in ctx and "cannot find symbol" in ctx and "escalate: no" in ctx, ctx
+    assert Path((bin_dir / "cwd").read_text().strip()).resolve() == proj.resolve(), "build runs at the reactor root"
+    assert "test-compile" in (bin_dir / "args").read_text(), "test code is compiled too"
     assert "build failed twice" in after_builder(proj), "second failure escalates"
 
     sys.path.insert(0, str(HOOKS))

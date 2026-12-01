@@ -8,7 +8,7 @@ Size class and scope of an OpenSpec change, from facts rather than the model's f
 
 Modes:
   change_scope.py size <name>   class of the change from the Files of its tasks.md
-  change_scope.py report <name> the after-builder report on demand
+  change_scope.py report <name> [task]  the after-builder report on demand
   change_scope.py               PostToolUse hook on Agent/Task: after a `builder`
                                 returns, build once, compare the working tree with
                                 the change's Files and report escalation signals
@@ -24,6 +24,7 @@ A module is the nearest directory holding a build manifest.
 
 Escalation signals after a builder (the orchestrator acts on them):
   - the diff is empty;
+  - a file of the builder's task (`Task <id>` in its prompt; no id: of the whole change) is unchanged;
   - the diff touches files outside the change's Files (more than 2: escalate);
   - the diff's own class is higher than the planned one (contract or migration touched);
   - the build failed twice for this change.
@@ -44,18 +45,31 @@ MANIFESTS = ("pom.xml", "build.gradle", "build.gradle.kts", "package.json", "pyp
 MIGRATION = re.compile(r"(^|/)(db/migration|migrations?|changelog)/|\.changelog\.(xml|ya?ml|sql)$", re.I)
 CONTRACT = re.compile(r"openapi|swagger|\.proto$|\.avsc$|\.graphql$|(^|/)application(-[\w-]+)?\.(properties|ya?ml)$",
                       re.I)
-BUILDS = {  # extension -> existing per-file validator that builds the project around that file
+BUILDS = {  # file name or extension -> validator that builds the project around that file
+    "pom.xml": "maven_compile_validator.py",
     ".java": "maven_compile_validator.py",
     ".ts": "tsc_validator.py",
     ".tsx": "tsc_validator.py",
 }
 
 
-def planned_files(name: str) -> list[str]:
-    tasks = root() / CHANGES / name / "tasks.md"
-    text = tasks.read_text() if tasks.exists() else ""
+def files_in(text: str) -> list[str]:
     return sorted({f.strip().strip("`") for line in re.findall(r"(?m)^\s+- Files:(.*)$", text)
                    for f in line.split(",") if f.strip()})
+
+
+def tasks_text(name: str) -> str:
+    tasks = root() / CHANGES / name / "tasks.md"
+    return tasks.read_text() if tasks.exists() else ""
+
+
+def planned_files(name: str, task: str | None = None) -> list[str]:
+    """Files of the whole change, or of one task (`1.2`)."""
+    text = tasks_text(name)
+    if task:
+        text = "".join(b for b in re.split(r"(?m)^(?=\s*- \[[ xX]\] )", text)
+                       if re.match(rf"\s*- \[[ xX]\] {re.escape(task)}\b", b))
+    return files_in(text)
 
 
 def module(path: str) -> str:
@@ -94,7 +108,7 @@ def build(files: list[str]) -> str | None:
     """Failure text of the first broken build, None if every touched stack builds."""
     done = set()
     for f in files:
-        script = BUILDS.get(Path(f).suffix)
+        script = BUILDS.get(Path(f).name) or BUILDS.get(Path(f).suffix)
         if not script or script in done:
             continue
         done.add(script)
@@ -121,11 +135,12 @@ def failures(name: str, failed: bool) -> int:
     return counts[name]
 
 
-def report(name: str) -> str:
+def report(name: str, task: str | None = None) -> str:
     planned = planned_files(name)
     changed = changed_files(name)
     if not changed:
         return f"[change_scope] {name}: the working tree has no changes outside the change folder: the builder produced nothing."
+    untouched = sorted(set(planned_files(name, task)) - set(changed))  # no task: one builder did all of them
     lines = [f"[change_scope] {name}: changed {', '.join(changed)}"]
     error = build(changed)
     fails = failures(name, error is not None)
@@ -133,10 +148,14 @@ def report(name: str) -> str:
     outside = sorted(set(changed) - set(planned))
     if outside:
         lines.append(f"outside Files: {', '.join(outside)}")
+    if untouched:
+        lines.append(f"unchanged files of task {task or '(all)'}: {', '.join(untouched)}")
     plan_class, _ = classify(planned)
     diff_class, why = classify(sorted(set(planned) | set(changed)))
     lines.append(f"size: planned {plan_class}, with the diff {diff_class} ({'; '.join(why)})")
     signals = []
+    if untouched:
+        signals.append(f"task {task or '(all)'} left {len(untouched)} of its files unchanged")
     if len(outside) > 2:
         signals.append(f"{len(outside)} files outside Files")
     if ORDER.index(diff_class) > ORDER.index(plan_class):
@@ -155,15 +174,17 @@ def hook() -> int:
     args = data.get("tool_input") or {}
     if data.get("tool_name") not in ("Agent", "Task") or args.get("subagent_type") != "builder":
         return 0
-    names = sorted(set(CHANGE_REF.findall(args.get("prompt") or "")))
+    prompt = args.get("prompt") or ""
+    names = sorted(set(CHANGE_REF.findall(prompt)))
+    task = (re.findall(r"\bTask (\d+(?:\.\d+)*)\b", prompt) or [None])[0]  # XS/S: one builder, all tasks
     response = data.get("tool_response")
     launched = isinstance(response, dict) and response.get("status") == "async_launched"
     if launched or args.get("run_in_background"):  # returned before the work is done: a report now would lie
         text = "\n".join(f"[change_scope] {n}: the builder runs in background, nothing is checked yet. Builders run "
                          f"in the foreground; when this one finishes run "
-                         f"`uv run --script .claude/hooks/change_scope.py report {n}`." for n in names)
+                         f"`uv run --script .claude/hooks/change_scope.py report {n}{' ' + task if task else ''}`." for n in names)
     else:
-        text = "\n\n".join(report(n) for n in names)
+        text = "\n\n".join(report(n, task) for n in names)
     if text:
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": text}}))
     return 0
@@ -174,7 +195,7 @@ if __name__ == "__main__":
         cls, why = classify(planned_files(sys.argv[2]))
         print(f"{cls}: {'; '.join(why)}")
         sys.exit(0)
-    if len(sys.argv) == 3 and sys.argv[1] == "report":
-        print(report(sys.argv[2]))
+    if len(sys.argv) in (3, 4) and sys.argv[1] == "report":
+        print(report(sys.argv[2], (sys.argv[3:] or [None])[0]))
         sys.exit(0)
     sys.exit(hook())

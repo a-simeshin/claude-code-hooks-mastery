@@ -13,7 +13,7 @@ Make Claude Code agent work **independently and consistently** — you describe 
 
 1. **Automate everything except the decision**: research, planning, building, review and validation run by agents; what gets built is approved by a human (`/approve`), and nothing is built without it
 2. **Control via deterministic scripts**: approval, routing, size class, scope and build checks are hard scripts, not LLM discretion
-3. **Never delete files**: destructive operations are prohibited; hooks enforce this at the system level
+3. **Read-only environment, no destructive commands**: agents do not touch infrastructure, keys or foreign services (agent rules); hooks block `rm -rf` and `.env` reads, `permissions.deny` closes secrets. Patterns can be bypassed through `sh -c`: the real boundary is a sandbox, which is not shipped yet
 4. **Document into project memory**: decisions and outcomes are recorded into long-term project-level memory (OpenSpec specs, Serena)
 5. **Strict format validation**: an OpenSpec change passes `validate --strict`, every task names its `Files` and `Tests`, every scenario is tested, before it can be approved
 6. **Tagged coding standards**: the orchestrator tags each task and gets only the matching sections; project and repo layers override the base
