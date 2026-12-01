@@ -1,87 +1,30 @@
 # OpenSpec
 
-Optional integration with [@fission-ai/openspec](https://www.npmjs.com/package/@fission-ai/openspec) for living specifications, delta tracking, and change lifecycle management.
-
-## What It Does
-
-OpenSpec maintains living specs for your project — requirements (MUST/SHOULD/MAY), scenarios (Given/When/Then), and design decisions. When integrated into the pipeline, it connects plans to specs and tracks implementation progress.
-
-```
-/plan_w_team "add dark mode"
-    ↓
-Step 2:  Read existing specs → inform interview questions
-Step 13: Create change artifacts → openspec/changes/add-dark-mode/
-    ↓
-/smart_build specs/add-dark-mode.md
-    ↓
-Step 4:  Mark tasks [x] → openspec view shows real-time progress
-    ↓
-/opsx:verify → /opsx:archive (user runs manually)
-```
-
-## Setup
-
-```bash
-npm install -g @fission-ai/openspec
-openspec init --tools claude
-```
-
-This creates:
-- `openspec/specs/`, `openspec/changes/`, `openspec/changes/archive/`
-- `.claude/commands/opsx/*.md` — slash commands (`/opsx:explore`, `/opsx:propose`, etc.)
-- `.claude/skills/openspec-*/*.md` — skills for Claude Code
-
-## Integration Points
-
-### 1. Explore (plan_w_team Step 2)
-
-Reads existing specs before the requirements interview:
-
-```bash
-openspec list --specs --json 2>/dev/null
-openspec show <spec-name> --json --requirements
-openspec list --changes --json 2>/dev/null
-```
-
-Findings inform Interview Round 1 — the planner asks about conflicts with existing requirements, whether to extend or modify specs, and overlapping active changes.
-
-### 2. Propose (plan_w_team Step 13)
-
-After plan review passes, creates change artifacts:
+The plan is an upstream OpenSpec change. There is no second plan format.
 
 ```
 openspec/changes/<name>/
-├── proposal.md    — what and why
-├── specs/         — delta specs (new/modified requirements)
-├── design.md      — technical approach
-└── tasks.md       — implementation checklist
+├── .openspec.yaml   schema, created, x-approved (written by /approve only)
+├── proposal.md      why, what changes, impact, assumptions, UNVERIFIED
+├── specs/<capability>/spec.md   ADDED / MODIFIED / REMOVED / RENAMED requirements with WHEN/THEN scenarios
+├── design.md        research, Context7 findings with versions, decisions (when needed)
+├── delta.html       visual before/after (diagram-design), or Mermaid in design.md
+└── tasks.md         checkbox tasks, each with Files: and Tests:
 ```
 
-### 3. Track (smart_build Step 4)
+| Step | Command |
+|---|---|
+| Start | `openspec init --tools none` (once per project), `openspec new change <name>` |
+| Templates | `openspec instructions proposal|specs|design|tasks --change <name>` |
+| Check | `openspec validate <name> --strict` (part of `change_gate.py lint` and `/approve`) |
+| Execute | `openspec instructions apply --change <name>` (read by `/smart_build`) |
+| Finish | `openspec archive <name>` merges the deltas into `openspec/specs/` |
 
-As each builder completes a task, the orchestrator marks the corresponding checkbox `[x]` in `tasks.md`. Progress is visible in real-time:
+Why OpenSpec rather than a custom plan file:
 
-```bash
-openspec view
-# ◉ add-dark-mode  [████████░░░░░░░░░░░░] 40%
-```
+- **Scenarios are the acceptance criteria.** Each `#### Scenario:` gets a test; `tasks.md` names which task proves which scenario, and the gate refuses approval if a scenario is not covered.
+- **Approval is part of the artifact.** `x-approved` is an extension key: OpenSpec ignores it, `validate --strict` stays green, `archive` keeps it.
+- **Knowledge accumulates.** Archived deltas build up `openspec/specs/`, which the analyst reads first on the next request.
+- **Small changes stay small.** A bug fix is one `MODIFIED` requirement whose scenario reproduces the bug; a pure refactor sets `skip_specs: true`.
 
-### 4. Post-build (user-driven)
-
-After smart_build completes:
-- `/opsx:verify` — validates implementation against specs
-- `/opsx:archive` — finalizes change, merges delta specs into living specs
-
-## Graceful Degradation
-
-All OpenSpec steps check availability first (`openspec list ... 2>/dev/null`). If OpenSpec is not installed or initialized:
-- Step 2 skips with "OpenSpec not available — skipping spec exploration"
-- Step 13 skips with "OpenSpec not initialized — skipping artifact generation"
-- Step 4 skips silently
-
-The core pipeline works identically without OpenSpec.
-
-## Key Files
-
-- `.claude/commands/plan_w_team.md` — Steps 2, 13 (explore + propose)
-- `.claude/commands/smart_build.md` — Steps 0, 4 (init + incremental tracking)
+Tested with OpenSpec 2.2.0.

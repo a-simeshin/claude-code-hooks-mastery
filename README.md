@@ -43,38 +43,29 @@ curl -fsSL https://raw.githubusercontent.com/a-simeshin/claude-code-hooks-master
 
 ```mermaid
 flowchart TB
-    subgraph Commands
-        plan["/plan_w_team"]
-        smart["/smart_build"]
+    subgraph Analyst["/plan_w_team (analyst, interactive)"]
+        req["Request"] --> research["Research code<br/>+ Context7 by manifest version"]
+        research --> interview["Interview (AskUserQuestion)"]
+        interview --> change["openspec/changes/&lt;name&gt;/<br/>proposal, spec deltas, design,<br/>delta.html, tasks (Files, Tests)"]
+        change --> lint["change_gate.py lint<br/>validate --strict, Files/Tests,<br/>every scenario tested"]
     end
 
-    subgraph Planning
-        plan --> osread["OpenSpec explore<br/>(if initialized)"]
-        osread --> spec["specs/*.md"]
-        spec --> vp["validate_plan.py<br/>(8 structural checks)"]
-        vp -->|PASS| pr["plan-reviewer<br/>(Opus critic)"]
-        pr -->|PASS| smart
-        vp -->|FAIL| fix["Fix & retry"]
-        pr -->|FAIL| fix
-        pr -->|PASS| propose["OpenSpec propose<br/>(if initialized)"]
+    lint --> approve["/approve &lt;name&gt; (human only)<br/>x-approved + content hash"]
+
+    subgraph Orchestrator["/smart_build &lt;name&gt; (no Write/Edit)"]
+        gate["change_gate.py check"] --> route["context_router.py + section_loader.py<br/>per task"]
+        route --> builder["builder per task<br/>(gate denies spawn without approval)"]
+        builder --> artifact["git status vs task Files"]
+        artifact -->|missing / out of scope| builder
+        artifact --> verify["tests + validator<br/>scenario → test"]
+        verify -->|change is wrong| back["DIVERGENCE → back to analyst"]
     end
 
-    subgraph "Context Routing"
-        smart --> cr["context_router.py<br/>(keyword matching)"]
-        cr --> sl["section_loader.py"]
-        sl --> ctx["Focused context<br/>~5k tokens"]
-    end
-
-    subgraph "Build & Validate"
-        ctx --> builder["Builder (Opus)<br/>+ Context7"]
-        builder --> vd["validator_dispatcher.py"]
-        builder -.-> track["OpenSpec track<br/>(mark tasks ✓)"]
-        vd -->|FAIL| builder
-        vd -->|PASS| done["Done"]
-    end
+    approve --> gate
+    verify --> archive["openspec archive &lt;name&gt;"]
 ```
 
-> Dashed lines (- - ->) indicate optional OpenSpec steps — the core pipeline works without OpenSpec installed.
+Editing the change after `/approve` makes the approval stale: the gate compares a content hash, so the human re-approves what actually runs.
 
 ## Features
 
@@ -83,14 +74,14 @@ This fork extends [@disler](https://github.com/disler)'s original repository.
 | Feature | What it does | vs Original | Docs |
 |---------|-------------|-------------|------|
 | **Context Routing** | Keyword-based section routing — loads only relevant refs per task, zero LLM cost | Original loads all refs into context | [docs/context-routing.md](docs/context-routing.md) |
-| **Plan With Team** | Two-round interview + Section Routing Catalog + Testing Strategy + 8-check validation | No structural validation in original | [docs/plan-w-team.md](docs/plan-w-team.md) |
+| **Analyst + approval** | `/plan_w_team` grooms the request into an OpenSpec change; only a human can `/approve` it, and builders cannot start without that approval | Not in original | [docs/plan-w-team.md](docs/plan-w-team.md) |
 | **Testing Strategy** | Enforced 80/15/5 test pyramid (unit / integration-API / UI e2e), dedicated `write-tests` task | Not in original | [docs/testing-strategy.md](docs/testing-strategy.md) |
 | **Plan Review** | Two-stage gate before build: structural validator + 8-criteria Opus architect critic | Not in original | [docs/plan-review.md](docs/plan-review.md) |
 | **Context7** | Optional live documentation lookup for any library via MCP | Not in original | [docs/context7.md](docs/context7.md) |
 | **Serena** | Optional semantic code navigation via LSP — symbol search, references, type hierarchy | Not in original | [docs/serena.md](docs/serena.md) |
 | **Validators** | Smart dispatcher runs matching validators per file extension (Java/React/Python) | Separate hooks per tool in original | [docs/validators.md](docs/validators.md) |
 | **Status Line** | Recommends [claude-hud](https://github.com/jarrodwatts/claude-hud) — context bar, usage limits, tool/agent tracking, todos | Basic in original | [docs/status-line.md](docs/status-line.md) |
-| **OpenSpec** | Optional living specs integration — explore existing specs, propose changes after plan review, track task progress during build | Not in original | [docs/openspec.md](docs/openspec.md) |
+| **OpenSpec** | The change folder is the single plan artifact: scenarios are acceptance criteria, `validate --strict` gates approval, `archive` grows the living specs | Not in original | [docs/openspec.md](docs/openspec.md) |
 | **Install / Uninstall** | One-line `curl` install + non-interactive mode for CI/Claude Code | Manual setup in original | [docs/install.md](docs/install.md) |
 
 ## CLAUDE.md Coverage
@@ -117,15 +108,9 @@ Live documentation lookup for any library. When available, builder and validator
 
 Semantic code intelligence via Language Server Protocol. When available, all agents prefer Serena's symbol-level navigation (`find_symbol`, `get_symbols_overview`, `find_referencing_symbols`) over Glob/Grep for code exploration. Plan_w_team also uses Serena's `write_memory` / `read_memory` to persist architectural decisions across sessions. If Serena is not configured, agents fall back to Glob/Grep/Read.
 
-### [OpenSpec](https://www.npmjs.com/package/@fission-ai/openspec) (optional)
+### [OpenSpec](https://www.npmjs.com/package/@fission-ai/openspec) (required)
 
-Living specifications and delta tracking. When installed (`npm i -g @fission-ai/openspec && openspec init --tools claude`), it integrates into the pipeline at three points:
-
-- **Explore** (plan_w_team Step 2) — reads existing specs via `openspec list/show` CLI to inform interview questions
-- **Propose** (plan_w_team Step 13) — creates change artifacts (`openspec/changes/<name>/`) after plan review passes
-- **Track** (smart_build Step 4) — marks completed tasks `[x]` in `tasks.md` incrementally, visible via `openspec view`
-
-Post-build, use `/opsx:verify` and `/opsx:archive` (OpenSpec's own slash commands) to validate and finalize. If OpenSpec is not installed, all steps skip silently.
+The plan artifact is an OpenSpec change (`npm i -g @fission-ai/openspec`, tested with 2.2). `/plan_w_team` runs `openspec init --tools none` if the project has no `openspec/` yet. Approval is stored as the extension key `x-approved` in the change's `.openspec.yaml`, which `openspec validate --strict` accepts and `openspec archive` carries along. After the build, `openspec archive <name>` merges the spec deltas into `openspec/specs/`.
 
 ### [claude-hud](https://github.com/jarrodwatts/claude-hud) (recommended)
 
@@ -143,10 +128,9 @@ Configure display with `/claude-hud:configure` — choose layout (compact/expand
 
 | Command | Description |
 |---------|-------------|
-| `/plan_w_team` | Create a plan with interviews, OpenSpec explore, plan review gate, and OpenSpec propose |
-| `/smart_build` | Build with context routing + incremental OpenSpec task tracking |
-| `/plan` | Quick single-agent implementation plan |
-| `/all_tools` | List all available tools |
+| `/plan_w_team <request>` | Analyst: research, Context7, interview, OpenSpec change with visual delta and tasks |
+| `/approve <change>` | Human-only approval of a change (the model cannot invoke it) |
+| `/smart_build <change>` | Orchestrator: executes an approved change through builders, checks the artifact, reports |
 
 ## Credits
 

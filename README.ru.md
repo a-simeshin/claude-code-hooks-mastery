@@ -43,38 +43,29 @@ curl -fsSL https://raw.githubusercontent.com/a-simeshin/claude-code-hooks-master
 
 ```mermaid
 flowchart TB
-    subgraph Команды
-        plan["/plan_w_team"]
-        smart["/smart_build"]
+    subgraph Analyst["/plan_w_team (analyst, interactive)"]
+        req["Request"] --> research["Research code<br/>+ Context7 by manifest version"]
+        research --> interview["Interview (AskUserQuestion)"]
+        interview --> change["openspec/changes/&lt;name&gt;/<br/>proposal, spec deltas, design,<br/>delta.html, tasks (Files, Tests)"]
+        change --> lint["change_gate.py lint<br/>validate --strict, Files/Tests,<br/>every scenario tested"]
     end
 
-    subgraph Планирование
-        plan --> osread["OpenSpec explore<br/>(если инициализирован)"]
-        osread --> spec["specs/*.md"]
-        spec --> vp["validate_plan.py<br/>(8 структурных проверок)"]
-        vp -->|PASS| pr["plan-reviewer<br/>(Opus критик)"]
-        pr -->|PASS| smart
-        vp -->|FAIL| fix["Исправить и повторить"]
-        pr -->|FAIL| fix
-        pr -->|PASS| propose["OpenSpec propose<br/>(если инициализирован)"]
+    lint --> approve["/approve &lt;name&gt; (human only)<br/>x-approved + content hash"]
+
+    subgraph Orchestrator["/smart_build &lt;name&gt; (no Write/Edit)"]
+        gate["change_gate.py check"] --> route["context_router.py + section_loader.py<br/>per task"]
+        route --> builder["builder per task<br/>(gate denies spawn without approval)"]
+        builder --> artifact["git status vs task Files"]
+        artifact -->|missing / out of scope| builder
+        artifact --> verify["tests + validator<br/>scenario → test"]
+        verify -->|change is wrong| back["DIVERGENCE → back to analyst"]
     end
 
-    subgraph "Маршрутизация контекста"
-        smart --> cr["context_router.py<br/>(сопоставление ключевых слов)"]
-        cr --> sl["section_loader.py"]
-        sl --> ctx["Фокусный контекст<br/>~5k токенов"]
-    end
-
-    subgraph "Сборка и валидация"
-        ctx --> builder["Builder (Opus)<br/>+ Context7"]
-        builder --> vd["validator_dispatcher.py"]
-        builder -.-> track["OpenSpec track<br/>(отметка задач ✓)"]
-        vd -->|FAIL| builder
-        vd -->|PASS| done["Готово"]
-    end
+    approve --> gate
+    verify --> archive["openspec archive &lt;name&gt;"]
 ```
 
-> Пунктирные линии (- - ->) обозначают опциональные шаги OpenSpec — основной пайплайн работает без установленного OpenSpec.
+Правка изменения после `/approve` делает апрув недействительным: гейт сравнивает хеш содержимого, поэтому человек заново апрувит то, что действительно уйдёт в работу.
 
 ## Возможности
 
@@ -83,14 +74,14 @@ flowchart TB
 | Возможность | Что делает | vs Оригинал | Docs |
 |-------------|-----------|-------------|------|
 | **Context Routing** | Маршрутизация по ключевым словам — загружает только нужные refs для задачи, без затрат на LLM | Оригинал загружает все refs в контекст | [docs/context-routing.md](docs/context-routing.md) |
-| **Plan With Team** | Двухраундовое интервью + каталог маршрутизации секций + стратегия тестирования + 8 проверок валидации | Нет структурной валидации в оригинале | [docs/plan-w-team.md](docs/plan-w-team.md) |
+| **Аналитик и апрув** | `/plan_w_team` превращает запрос в изменение OpenSpec; апрув ставит только человек командой `/approve`, без него воркеры не запускаются | Нет в оригинале | [docs/plan-w-team.md](docs/plan-w-team.md) |
 | **Testing Strategy** | Обязательная пирамида тестирования 80/15/5 (unit / integration-API / UI e2e), выделенная задача `write-tests` | Нет в оригинале | [docs/testing-strategy.md](docs/testing-strategy.md) |
 | **Plan Review** | Двухэтапный гейт перед сборкой: структурный валидатор + 8-критериальный критик на Opus | Нет в оригинале | [docs/plan-review.md](docs/plan-review.md) |
 | **Context7** | Опциональный поиск актуальной документации для любой библиотеки через MCP | Нет в оригинале | [docs/context7.md](docs/context7.md) |
 | **Serena** | Опциональная семантическая навигация по коду через LSP — поиск символов, ссылок, иерархии типов | Нет в оригинале | [docs/serena.md](docs/serena.md) |
 | **Validators** | Умный диспетчер запускает подходящие валидаторы по расширению файла (Java/React/Python) | Отдельные хуки на каждый инструмент в оригинале | [docs/validators.md](docs/validators.md) |
 | **Status Line** | Рекомендуем [claude-hud](https://github.com/jarrodwatts/claude-hud) — контекст, лимиты, инструменты, агенты, todos | Базовый в оригинале | [docs/status-line.md](docs/status-line.md) |
-| **OpenSpec** | Опциональная интеграция с living specs — чтение существующих спецификаций, создание изменений после ревью плана, отслеживание прогресса задач во время сборки | Нет в оригинале | [docs/openspec.md](docs/openspec.md) |
+| **OpenSpec** | Папка изменения как единственный артефакт плана: сценарии служат критериями приёмки, `validate --strict` стоит перед апрувом, `archive` пополняет живые спецификации | Нет в оригинале | [docs/openspec.md](docs/openspec.md) |
 | **Install / Uninstall** | Установка одной командой `curl` + неинтерактивный режим для CI/Claude Code | Ручная настройка в оригинале | [docs/install.md](docs/install.md) |
 
 ## Покрытие CLAUDE.md
@@ -117,15 +108,9 @@ Flow этого форка **полностью покрывает** четыр�
 
 Семантическая навигация по коду через Language Server Protocol. Когда доступна, все агенты предпочитают символьную навигацию Serena (`find_symbol`, `get_symbols_overview`, `find_referencing_symbols`) вместо Glob/Grep. Plan_w_team также использует `write_memory` / `read_memory` для сохранения архитектурных решений между сессиями. Если Serena не настроена — агенты используют Glob/Grep/Read.
 
-### [OpenSpec](https://www.npmjs.com/package/@fission-ai/openspec) (опционально)
+### [OpenSpec](https://www.npmjs.com/package/@fission-ai/openspec) (обязательно)
 
-Living specifications и дельта-трекинг. При установке (`npm i -g @fission-ai/openspec && openspec init --tools claude`) интегрируется в пайплайн в трёх точках:
-
-- **Explore** (plan_w_team Step 2) — читает существующие спецификации через `openspec list/show` CLI для информирования вопросов интервью
-- **Propose** (plan_w_team Step 13) — создаёт артефакты изменений (`openspec/changes/<name>/`) после прохождения ревью плана
-- **Track** (smart_build Step 4) — отмечает выполненные задачи `[x]` в `tasks.md` инкрементально, видимо через `openspec view`
-
-После сборки используйте `/opsx:verify` и `/opsx:archive` (собственные slash-команды OpenSpec) для валидации и финализации. Если OpenSpec не установлен — все шаги пропускаются молча.
+Артефакт плана это изменение OpenSpec (`npm i -g @fission-ai/openspec`, проверено на 2.2). Если в проекте ещё нет `openspec/`, `/plan_w_team` выполняет `openspec init --tools none`. Апрув хранится ключом расширения `x-approved` в `.openspec.yaml` изменения: `openspec validate --strict` его принимает, `openspec archive` переносит вместе с изменением. После сборки `openspec archive <имя>` вливает дельты спецификаций в `openspec/specs/`.
 
 ### [claude-hud](https://github.com/jarrodwatts/claude-hud) (рекомендуется)
 
@@ -143,10 +128,9 @@ Living specifications и дельта-трекинг. При установке 
 
 | Команда | Описание |
 |---------|----------|
-| `/plan_w_team` | Создать план с интервью, OpenSpec explore, гейтом ревью плана и OpenSpec propose |
-| `/smart_build` | Сборка с маршрутизацией контекста + инкрементальное отслеживание задач OpenSpec |
-| `/plan` | Быстрый одноагентный план реализации |
-| `/all_tools` | Показать все доступные инструменты |
+| `/plan_w_team <запрос>` | Аналитик: исследование, Context7, интервью, изменение OpenSpec с визуальной дельтой и задачами |
+| `/approve <изменение>` | Апрув изменения, только человек (модель вызвать не может) |
+| `/smart_build <изменение>` | Оркестратор: исполняет апрувнутое изменение через воркеров, проверяет артефакт, отчитывается |
 
 ## Credits
 
