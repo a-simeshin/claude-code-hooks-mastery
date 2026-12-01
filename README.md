@@ -73,8 +73,7 @@ This fork extends [@disler](https://github.com/disler)'s original repository.
 |---------|-------------|-------------|------|
 | **Context Routing** | Tag-based section routing with base, project and repo layers: loads only the refs a task needs, zero LLM cost | Original loads all refs into context | [docs/context-routing.md](docs/context-routing.md) |
 | **Analyst + approval** | `/plan_w_team` grooms the request into an OpenSpec change; only a human can `/approve` it, and builders cannot start without that approval | Not in original | [docs/plan-w-team.md](docs/plan-w-team.md) |
-| **Testing Strategy** | Enforced 80/15/5 test pyramid (unit / integration-API / UI e2e), dedicated `write-tests` task | Not in original | [docs/testing-strategy.md](docs/testing-strategy.md) |
-| **Plan Review** | Two-stage gate before build: structural validator + 8-criteria Opus architect critic | Not in original | [docs/plan-review.md](docs/plan-review.md) |
+| **Plan Review** | `plan-reviewer` (Opus) reviews changes of class L before any builder starts; smaller changes skip it | Not in original | [docs/plan-w-team.md](docs/plan-w-team.md) |
 | **Context7** | Optional live documentation lookup for any library via MCP | Not in original | [docs/context7.md](docs/context7.md) |
 | **Serena** | Optional semantic code navigation via LSP — symbol search, references, type hierarchy | Not in original | [docs/serena.md](docs/serena.md) |
 | **Validators** | Smart dispatcher runs matching validators per file extension (Java/React/Python) | Separate hooks per tool in original | [docs/validators.md](docs/validators.md) |
@@ -86,7 +85,7 @@ This fork extends [@disler](https://github.com/disler)'s original repository.
 
 This fork's flow **fully covers** the four behavioral guidelines from [andrej-karpathy-skills/CLAUDE.md](https://github.com/forrestchang/andrej-karpathy-skills/blob/main/CLAUDE.md) (Think Before Coding, Simplicity First, Surgical Changes, Goal-Driven Execution) — every section is enforced by an automated mechanism, not left to LLM discretion.
 
-Compatible with any project that drops its own `CLAUDE.md` in the root: the `builder` agent reads it via `Glob("**/CLAUDE.md")` and merges it on top of these defaults.
+Compatible with any project that drops its own `CLAUDE.md` in the root: Claude Code loads it into every agent, on top of these defaults.
 
 | CLAUDE.md section | Enforced by | Strength |
 |-------------------|-------------|----------|

@@ -73,8 +73,7 @@ flowchart TB
 |-------------|-----------|-------------|------|
 | **Context Routing** | Маршрутизация по тегам со слоями base, project и repo: загружает только нужные задаче refs, без затрат на LLM | Оригинал загружает все refs в контекст | [docs/context-routing.md](docs/context-routing.md) |
 | **Аналитик и апрув** | `/plan_w_team` превращает запрос в изменение OpenSpec; апрув ставит только человек командой `/approve`, без него воркеры не запускаются | Нет в оригинале | [docs/plan-w-team.md](docs/plan-w-team.md) |
-| **Testing Strategy** | Обязательная пирамида тестирования 80/15/5 (unit / integration-API / UI e2e), выделенная задача `write-tests` | Нет в оригинале | [docs/testing-strategy.md](docs/testing-strategy.md) |
-| **Plan Review** | Двухэтапный гейт перед сборкой: структурный валидатор + 8-критериальный критик на Opus | Нет в оригинале | [docs/plan-review.md](docs/plan-review.md) |
+| **Plan Review** | `plan-reviewer` (Opus) проверяет change класса L до запуска builder; меньшие классы его пропускают | Нет в оригинале | [docs/plan-w-team.md](docs/plan-w-team.md) |
 | **Context7** | Опциональный поиск актуальной документации для любой библиотеки через MCP | Нет в оригинале | [docs/context7.md](docs/context7.md) |
 | **Serena** | Опциональная семантическая навигация по коду через LSP — поиск символов, ссылок, иерархии типов | Нет в оригинале | [docs/serena.md](docs/serena.md) |
 | **Validators** | Умный диспетчер запускает подходящие валидаторы по расширению файла (Java/React/Python) | Отдельные хуки на каждый инструмент в оригинале | [docs/validators.md](docs/validators.md) |
@@ -86,7 +85,7 @@ flowchart TB
 
 Flow этого форка **полностью покрывает** четыре поведенческих правила из [andrej-karpathy-skills/CLAUDE.md](https://github.com/forrestchang/andrej-karpathy-skills/blob/main/CLAUDE.md) (Think Before Coding, Simplicity First, Surgical Changes, Goal-Driven Execution) — каждая секция обеспечена автоматическим механизмом, а не отдана на усмотрение LLM.
 
-Совместимо с любым проектом, где в корне лежит свой `CLAUDE.md`: агент `builder` читает его через `Glob("**/CLAUDE.md")` и накладывает поверх этих дефолтов.
+Совместимо с любым проектом, где в корне лежит свой `CLAUDE.md`: Claude Code загружает его в каждого агента поверх этих дефолтов.
 
 | Секция CLAUDE.md | Чем обеспечена | Степень |
 |------------------|----------------|---------|
